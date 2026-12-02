@@ -1,0 +1,1808 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Kaveri MIS Agent</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: an operator console. Fixed left rail of MBR sections, sticky period bar, one working view at a time.
+   Ink-navy ground, teal for "the agent", saffron for AI insight. Semantic good/warn/bad kept apart from accent. */
+:root{
+  --bg:#F3F5F9; --surface:#FFFFFF; --surface-2:#EDF1F6; --surface-3:#E3E9F1;
+  --ink:#0D1828; --ink-2:#2A3A52; --muted:#5E6E84; --line:#D9E1EB; --line-2:#C9D3E0;
+  --accent:#0B8577; --accent-soft:#DDF3EF; --accent-ink:#06574E;
+  --ai:#B8700E; --ai-soft:#FBEFD9;
+  --good:#16803C; --good-soft:#DFF3E5; --warn:#B45309; --warn-soft:#FCEBD5; --bad:#C2352B; --bad-soft:#FBE2DF;
+  --series-1:#0B8577; --series-2:#3B6FD8; --series-3:#B8700E; --series-4:#8A5CC2; --series-ghost:#AEBBCC;
+  --shadow:0 1px 2px rgba(13,24,40,.06),0 8px 24px -12px rgba(13,24,40,.18);
+  --shadow-lg:0 24px 60px -20px rgba(13,24,40,.35);
+  --rail:#0E1A2B; --rail-ink:#C6D2E1; --rail-muted:#7F92AA; --rail-active:#17283F;
+  --f-display:"Sora","Segoe UI",system-ui,sans-serif;
+  --f-body:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --r:10px; --r-sm:6px;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#08101B; --surface:#0F1A29; --surface-2:#142235; --surface-3:#1B2C44;
+  --ink:#E7EEF7; --ink-2:#BFCCDC; --muted:#8597AF; --line:#1F3049; --line-2:#2B3F5C;
+  --accent:#3CD3BD; --accent-soft:#0E3532; --accent-ink:#8DF0E0;
+  --ai:#F0A83A; --ai-soft:#3A2A10;
+  --good:#4ADE80; --good-soft:#0F3320; --warn:#FBBF24; --warn-soft:#3A2C0C; --bad:#F87171; --bad-soft:#3D1716;
+  --series-1:#3CD3BD; --series-2:#7AA2FF; --series-3:#F0A83A; --series-4:#B996F2; --series-ghost:#40536E;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);
+  --shadow-lg:0 30px 70px -20px rgba(0,0,0,.75);
+  --rail:#060C15; --rail-ink:#C6D2E1; --rail-muted:#6B7F99; --rail-active:#132238;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#08101B; --surface:#0F1A29; --surface-2:#142235; --surface-3:#1B2C44;
+  --ink:#E7EEF7; --ink-2:#BFCCDC; --muted:#8597AF; --line:#1F3049; --line-2:#2B3F5C;
+  --accent:#3CD3BD; --accent-soft:#0E3532; --accent-ink:#8DF0E0;
+  --ai:#F0A83A; --ai-soft:#3A2A10;
+  --good:#4ADE80; --good-soft:#0F3320; --warn:#FBBF24; --warn-soft:#3A2C0C; --bad:#F87171; --bad-soft:#3D1716;
+  --series-1:#3CD3BD; --series-2:#7AA2FF; --series-3:#F0A83A; --series-4:#B996F2; --series-ghost:#40536E;
+  --shadow:0 1px 2px rgba(0,0,0,.4),0 10px 30px -14px rgba(0,0,0,.6);
+  --shadow-lg:0 30px 70px -20px rgba(0,0,0,.75);
+  --rail:#060C15; --rail-ink:#C6D2E1; --rail-muted:#6B7F99; --rail-active:#132238;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+html,body{background:var(--bg)}
+body{margin:0;color:var(--ink);font-family:var(--f-body);font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:60;background:var(--rail)}
+h1,h2,h3,h4{font-family:var(--f-display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:4px}
+.num,td.n,.tab{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--f-mono)}
+.muted{color:var(--muted)}
+.good{color:var(--good)} .bad{color:var(--bad)} .warn{color:var(--warn)} .acc{color:var(--accent)} .aic{color:var(--ai)}
+.eyebrow{font-size:11px;letter-spacing:.09em;text-transform:uppercase;color:var(--muted);font-weight:600}
+
+/* ---------- Shell ---------- */
+.app{display:grid;grid-template-columns:252px minmax(0,1fr);min-height:100vh}
+.rail{background:var(--rail);color:var(--rail-ink);position:sticky;top:0;height:100vh;overflow-y:auto;display:flex;flex-direction:column;padding:18px 12px 16px max(12px,env(safe-area-inset-left,0px))}
+.brand{display:flex;gap:10px;align-items:center;padding:4px 8px 18px}
+.brand-mark{width:34px;height:34px;border-radius:9px;background:linear-gradient(135deg,#3CD3BD,#2C7BE5);display:grid;place-items:center;flex:none}
+.brand-mark svg{width:20px;height:20px}
+.brand b{font-family:var(--f-display);font-size:15px;color:#fff;display:block;line-height:1.15}
+.brand span{font-size:11px;color:var(--rail-muted)}
+.nav-group{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--rail-muted);padding:14px 10px 6px;font-weight:600}
+.nav a{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;color:var(--rail-ink);text-decoration:none;font-size:13.5px;font-weight:500;position:relative}
+.nav a:hover{background:var(--rail-active)}
+.nav a.on{background:var(--rail-active);color:#fff}
+.nav a.on::before{content:"";position:absolute;left:-12px;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:#3CD3BD}
+.nav svg{width:17px;height:17px;flex:none;opacity:.85}
+.nav .pill{margin-left:auto;font-size:10.5px;padding:1px 7px;border-radius:99px;background:#3a1d1b;color:#FCA5A5;font-weight:600}
+.nav .pill.ai{background:#3A2A10;color:#F5C26B}
+.rail-foot{margin-top:auto;padding:14px 10px 0;border-top:1px solid #1B2A40;font-size:11.5px;color:var(--rail-muted);display:grid;gap:6px}
+.rail-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#3CD3BD;margin-right:6px;box-shadow:0 0 0 3px rgba(60,211,189,.18)}
+
+.main{min-width:0;display:flex;flex-direction:column}
+.topbar{position:sticky;top:env(safe-area-inset-top,0px);z-index:40;background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.topbar-in{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:12px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+.crumb{min-width:0}
+.crumb h1{font-size:19px;font-weight:600}
+.crumb p{margin:0;font-size:12.5px;color:var(--muted)}
+.top-actions{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:9px;padding:3px}
+.seg button{border:0;background:transparent;padding:5px 11px;border-radius:6px;font-size:12.5px;font-weight:600;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+.btn{display:inline-flex;align-items:center;gap:7px;border:1px solid var(--line-2);background:var(--surface);padding:7px 13px;border-radius:8px;font-size:13px;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--accent)}
+.btn svg{width:15px;height:15px}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+:root[data-theme="dark"] .btn.primary{color:#04221E}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .btn.primary{color:#04221E}}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.ai{background:var(--ai-soft);border-color:transparent;color:var(--ai)}
+.btn.ghost{background:transparent;border-color:transparent}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.55;cursor:default}
+.iconbtn{width:34px;height:34px;display:grid;place-items:center;border-radius:8px;border:1px solid var(--line-2);background:var(--surface)}
+.iconbtn svg{width:16px;height:16px}
+
+.content{padding-block:22px 80px;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px));max-width:1480px;width:100%}
+.view{display:none;animation:fade .35s ease}
+.view.on{display:block}
+@keyframes fade{from{opacity:.4;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ---------- Building blocks ---------- */
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g4{grid-template-columns:repeat(4,minmax(0,1fr))}
+.g-main{grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.g-main-r{grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)}
+.stack{display:grid;gap:16px;align-content:start}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:18px;min-width:0;box-shadow:var(--shadow)}
+.card.flat{box-shadow:none}
+.card-h{display:flex;align-items:flex-start;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+.card-h h3{font-size:15px;font-weight:600}
+.card-h p{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.card-h .r{margin-left:auto;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.section-h{display:flex;align-items:end;gap:12px;margin:26px 0 12px;flex-wrap:wrap}
+.section-h h2{font-size:16px;font-weight:600}
+.section-h p{margin:0;color:var(--muted);font-size:12.5px}
+
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.chip.good{background:var(--good-soft);color:var(--good)}
+.chip.warn{background:var(--warn-soft);color:var(--warn)}
+.chip.bad{background:var(--bad-soft);color:var(--bad)}
+.chip.acc{background:var(--accent-soft);color:var(--accent-ink)}
+.chip.ai{background:var(--ai-soft);color:var(--ai)}
+.chip .d{width:6px;height:6px;border-radius:50%;background:currentColor}
+.src{font-size:11px;color:var(--muted);display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.src .tag{font-family:var(--f-mono);font-size:10.5px;padding:1px 6px;border-radius:4px;background:var(--surface-2);border:1px solid var(--line)}
+
+/* KPI tiles */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(178px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:14px 14px 10px;position:relative;overflow:hidden;min-width:0;cursor:pointer;transition:border-color .15s,transform .15s}
+.kpi:hover{border-color:var(--accent);transform:translateY(-1px)}
+.kpi .lbl{font-size:12px;color:var(--muted);font-weight:500;display:flex;justify-content:space-between;gap:6px}
+.kpi .val{font-family:var(--f-display);font-size:24px;font-weight:600;margin-top:4px;letter-spacing:-.02em}
+.kpi .val small{font-size:13px;color:var(--muted);font-weight:500;margin-left:3px}
+.kpi .delta{font-size:12px;font-weight:600;margin-top:2px;display:flex;gap:8px;flex-wrap:wrap}
+.kpi .delta span.m{color:var(--muted);font-weight:500}
+.kpi svg.spark{display:block;width:100%;height:32px;margin-top:6px}
+.kpi .stripe{position:absolute;left:0;top:0;bottom:0;width:3px}
+
+/* Tables */
+.tbl-wrap{overflow-x:auto;margin:0 -4px}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600;text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+th.n,td.n{text-align:right}
+tr.sub td{font-weight:700;background:var(--surface-2)}
+tr.hl td{background:var(--accent-soft)}
+tr.click{cursor:pointer}
+tr.click:hover td{background:var(--surface-2)}
+td .bar{display:inline-block;height:6px;border-radius:3px;vertical-align:middle}
+
+/* Narrative */
+.narr{font-size:14.5px;line-height:1.65;color:var(--ink-2);max-width:78ch}
+.narr b{color:var(--ink)}
+.narr p{margin:0 0 10px}
+.ai-badge{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--ai)}
+.ai-badge svg{width:14px;height:14px}
+.caret::after{content:"▍";color:var(--accent);animation:blink 1s steps(1) infinite;margin-left:1px}
+@keyframes blink{50%{opacity:0}}
+
+/* Hero band on overview */
+.hero{background:linear-gradient(120deg,var(--surface) 0%,var(--surface) 55%,var(--accent-soft) 140%);border:1px solid var(--line);border-radius:14px;padding:22px 24px;display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px;box-shadow:var(--shadow)}
+.hero h2{font-size:24px;font-weight:600;line-height:1.25;margin:8px 0 10px;max-width:30ch}
+.hero .facts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-content:start}
+.fact{border:1px solid var(--line);background:var(--surface);border-radius:10px;padding:10px 12px}
+.fact .k{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.fact .v{font-family:var(--f-display);font-size:20px;font-weight:600;margin-top:2px}
+.fact .s{font-size:11.5px;color:var(--muted)}
+
+/* Insight list */
+.ins{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:12px;padding:12px 0;border-top:1px solid var(--line);align-items:start}
+.ins:first-child{border-top:0;padding-top:0}
+.ins .sev{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:13px}
+.ins .sev.bad{background:var(--bad-soft);color:var(--bad)} .ins .sev.warn{background:var(--warn-soft);color:var(--warn)} .ins .sev.good{background:var(--good-soft);color:var(--good)}
+.ins h4{font-family:var(--f-body);font-size:13.5px;font-weight:600;margin:0}
+.ins p{margin:3px 0 0;font-size:12.5px;color:var(--muted)}
+.ins .imp{font-family:var(--f-display);font-weight:600;font-size:14px;text-align:right}
+.ins .imp small{display:block;font-family:var(--f-body);font-size:11px;color:var(--muted);font-weight:500}
+
+/* Charts */
+svg.chart{display:block;width:100%;height:auto;overflow:visible}
+svg.chart text{font-family:var(--f-body);font-size:11px;fill:var(--muted)}
+svg.chart .axis{stroke:var(--line);stroke-width:1}
+svg.chart .grid{stroke:var(--line);stroke-width:1;stroke-dasharray:2 4}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.legend i.line{height:3px;border-radius:2px;vertical-align:3px}
+.wf-bar{cursor:pointer;transition:opacity .15s}
+.wf-bar:hover{opacity:.82}
+.wf-bar.sel{stroke:var(--ink);stroke-width:1.5}
+
+/* Variance drill */
+.chain{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;position:relative}
+.link{padding:14px 16px;border:1px solid var(--line);background:var(--surface);position:relative;min-width:0}
+.link:first-child{border-radius:10px 0 0 10px}
+.link:last-child{border-radius:0 10px 10px 0}
+.link+.link{border-left:0}
+.link .t{font-size:10.5px;letter-spacing:.09em;text-transform:uppercase;font-weight:700;color:var(--muted);display:flex;gap:6px;align-items:center}
+.link .big{font-family:var(--f-display);font-size:20px;font-weight:600;margin:6px 0 2px}
+.link ul{margin:8px 0 0;padding-left:16px;font-size:12.5px;color:var(--ink-2)}
+.link ul li{margin-bottom:3px}
+.link .arrow{position:absolute;right:-11px;top:50%;width:20px;height:20px;transform:translateY(-50%);background:var(--surface);border:1px solid var(--line);border-radius:50%;display:grid;place-items:center;z-index:2;color:var(--accent)}
+.link .arrow svg{width:12px;height:12px}
+.formula{font-family:var(--f-mono);font-size:12px;background:var(--surface-2);border:1px dashed var(--line-2);border-radius:8px;padding:10px 12px;color:var(--ink-2);overflow-x:auto;white-space:nowrap}
+
+/* Workflow */
+.pipeline{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.stage{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);position:relative;min-width:0;transition:border-color .3s,background .3s}
+.stage .n{font-family:var(--f-mono);font-size:11px;color:var(--muted)}
+.stage h4{font-size:13.5px;font-weight:600;margin:4px 0 4px;font-family:var(--f-body)}
+.stage p{font-size:12px;color:var(--muted);margin:0}
+.stage .st{margin-top:10px}
+.stage.run{border-color:var(--accent);background:var(--accent-soft)}
+.stage.done{border-color:color-mix(in srgb,var(--good) 45%,var(--line))}
+.stage .bar{height:3px;border-radius:2px;background:var(--surface-3);margin-top:10px;overflow:hidden}
+.stage .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .4s}
+.sources{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+.srcc{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface);display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:10px;align-items:center;transition:border-color .3s}
+.srcc .ic{width:30px;height:30px;border-radius:8px;display:grid;place-items:center;background:var(--surface-2);font-family:var(--f-mono);font-size:10px;font-weight:600;color:var(--ink-2)}
+.srcc b{font-size:12.5px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srcc span{font-size:11px;color:var(--muted);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.srcc .stt{width:9px;height:9px;border-radius:50%;background:var(--series-ghost)}
+.srcc.live{border-color:var(--accent)} .srcc.live .stt{background:var(--accent);animation:pulse 1s infinite}
+.srcc.ok .stt{background:var(--good)}
+.srcc.flag .stt{background:var(--warn)}
+@keyframes pulse{50%{box-shadow:0 0 0 5px color-mix(in srgb,var(--accent) 25%,transparent)}}
+.console{background:#07101C;color:#A9C1DA;border-radius:10px;padding:12px 14px;font-family:var(--f-mono);font-size:11.8px;line-height:1.65;height:320px;overflow-y:auto;border:1px solid #182A42}
+.console .l{white-space:pre-wrap;word-break:break-word}
+.console .t{color:#4F6784}
+.console .ok{color:#4ADE80} .console .wa{color:#FBBF24} .console .er{color:#F87171} .console .ag{color:#5EEAD4} .console .ai{color:#F5C26B}
+.agents{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+.agent{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);min-width:0}
+.agent .h{display:flex;gap:8px;align-items:center}
+.agent .av{width:28px;height:28px;border-radius:7px;display:grid;place-items:center;font-size:12px;font-weight:700;color:#fff;flex:none}
+.agent b{font-size:13px}
+.agent p{font-size:12px;color:var(--muted);margin:6px 0 0}
+.agent .stt{margin-left:auto}
+.gantt{display:grid;gap:6px;font-size:12px}
+.grow{display:grid;grid-template-columns:210px minmax(0,1fr);gap:10px;align-items:center}
+.grow .lab{color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track{position:relative;height:20px;background:var(--surface-2);border-radius:5px}
+.track i{position:absolute;top:3px;bottom:3px;border-radius:4px}
+.gscale{display:grid;grid-template-columns:210px minmax(0,1fr);gap:10px;font-size:10.5px;color:var(--muted)}
+.gscale div:last-child{display:flex;justify-content:space-between}
+.exc{border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:8px;padding:10px 12px;background:var(--surface)}
+.exc b{font-size:13px}
+.exc p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+
+/* Plant cards / heat */
+.heat td.h{text-align:center;font-weight:600;border-radius:0}
+.plant{display:grid;gap:4px}
+.meter{height:6px;background:var(--surface-3);border-radius:3px;overflow:hidden;position:relative}
+.meter i{display:block;height:100%;border-radius:3px}
+.meter .tg{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--ink)}
+
+/* Compliance calendar */
+.cal{display:grid;gap:8px}
+.ce{display:grid;grid-template-columns:62px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+.ce .dt{text-align:center;border-right:1px solid var(--line);padding-right:10px}
+.ce .dt b{display:block;font-family:var(--f-display);font-size:18px;line-height:1}
+.ce .dt span{font-size:10.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.ce h4{font-family:var(--f-body);font-size:13px;font-weight:600}
+.ce p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+
+/* Actions */
+.act{border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:16px;display:grid;gap:10px;min-width:0;box-shadow:var(--shadow);transition:border-color .2s}
+.act:hover{border-color:var(--line-2)}
+.act .top{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.act h4{font-size:15px;font-weight:600;line-height:1.35}
+.act p{margin:0;font-size:12.8px;color:var(--ink-2)}
+.act .meta{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);border-top:1px solid var(--line);padding-top:10px}
+.act .meta b{color:var(--ink);font-weight:600}
+.act .btns{display:flex;gap:8px;flex-wrap:wrap}
+.act.done{border-color:color-mix(in srgb,var(--good) 50%,var(--line))}
+.conf{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;color:var(--muted)}
+.conf .m{width:46px;height:5px;border-radius:3px;background:var(--surface-3);overflow:hidden}
+.conf .m i{display:block;height:100%;background:var(--ai)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:4px 12px;font-size:12px;font-weight:600;color:var(--muted)}
+.filters button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.timeline{display:grid;gap:0}
+.tl{display:grid;grid-template-columns:16px minmax(0,1fr);gap:10px;padding-bottom:12px;position:relative}
+.tl::before{content:"";position:absolute;left:7px;top:14px;bottom:0;width:2px;background:var(--line)}
+.tl:last-child::before{display:none}
+.tl i{width:16px;height:16px;border-radius:50%;background:var(--good-soft);border:2px solid var(--good);margin-top:2px}
+.tl b{font-size:12.8px}
+.tl p{margin:1px 0 0;font-size:11.8px;color:var(--muted)}
+
+/* Modal + drawer */
+.scrim{position:fixed;inset:0;background:rgba(5,10,18,.55);z-index:80;display:none;backdrop-filter:blur(2px)}
+.scrim.on{display:block}
+.modal{position:fixed;z-index:90;left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,calc(100vw - 32px));max-height:calc(100vh - 48px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow-lg);display:none}
+.modal.on{display:block;animation:pop .2s ease}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-48%)}}
+.modal-h{padding:18px 20px 12px;border-bottom:1px solid var(--line);display:flex;gap:12px;align-items:flex-start}
+.modal-h h3{font-size:17px}
+.modal-b{padding:16px 20px;display:grid;gap:14px}
+.modal-f{padding:12px 20px 18px;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;border-top:1px solid var(--line)}
+.steps{display:grid;gap:6px}
+.step{display:grid;grid-template-columns:22px minmax(0,1fr) auto;gap:10px;align-items:center;font-size:13px;padding:6px 0}
+.step .c{width:20px;height:20px;border-radius:50%;border:2px solid var(--line-2);display:grid;place-items:center;font-size:10px}
+.step.run .c{border-color:var(--accent);border-top-color:transparent;animation:spin .8s linear infinite}
+.step.ok .c{border-color:var(--good);background:var(--good);color:#fff}
+@keyframes spin{to{transform:rotate(360deg)}}
+.payload{font-family:var(--f-mono);font-size:12px;background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:12px;white-space:pre-wrap;color:var(--ink-2);max-height:260px;overflow:auto}
+.field{display:grid;gap:4px}
+.field label{font-size:11.5px;font-weight:600;color:var(--muted)}
+.field select,.field input,.field textarea{font:inherit;font-size:13px;padding:8px 10px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink)}
+
+.drawer{position:fixed;z-index:85;top:0;right:0;bottom:0;width:min(460px,100vw);background:var(--surface);border-left:1px solid var(--line);box-shadow:var(--shadow-lg);transform:translateX(102%);transition:transform .28s ease;display:flex;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);padding-right:env(safe-area-inset-right,0px)}
+.drawer.on{transform:none}
+.drawer-h{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;gap:10px;align-items:center}
+.drawer-h h3{font-size:15px}
+.chat{flex:1;overflow-y:auto;padding:16px 18px;display:grid;gap:12px;align-content:start}
+.msg{max-width:92%;font-size:13.2px;line-height:1.55;padding:10px 12px;border-radius:12px}
+.msg.u{justify-self:end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+:root[data-theme="dark"] .msg.u{color:#04221E}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .msg.u{color:#04221E}}
+.msg.a{background:var(--surface-2);border:1px solid var(--line);border-bottom-left-radius:4px;white-space:pre-wrap}
+.msg.a .srcline{display:block;margin-top:8px;font-size:11px;color:var(--muted)}
+.sugg{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 10px}
+.sugg button{border:1px solid var(--line-2);background:var(--surface);border-radius:99px;padding:4px 10px;font-size:11.8px;color:var(--ink-2)}
+.sugg button:hover{border-color:var(--accent)}
+.composer{display:flex;gap:8px;padding:12px 18px 16px;border-top:1px solid var(--line)}
+.composer input{flex:1;min-width:0;font:inherit;padding:10px 12px;border-radius:9px;border:1px solid var(--line-2);background:var(--bg);color:var(--ink)}
+.fab{position:fixed;z-index:70;right:max(20px,calc(env(safe-area-inset-right,0px) + 20px));bottom:max(20px,calc(env(safe-area-inset-bottom,0px) + 20px));display:flex;align-items:center;gap:8px;padding:12px 16px 12px 12px;border-radius:99px;border:0;background:var(--ink);color:var(--bg);font-weight:600;box-shadow:var(--shadow-lg)}
+.fab .o{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#3CD3BD,#F0A83A);display:grid;place-items:center}
+.fab .o svg{width:14px;height:14px}
+.toasts{position:fixed;z-index:100;left:50%;transform:translateX(-50%);bottom:max(24px,calc(env(safe-area-inset-bottom,0px) + 24px));display:grid;gap:8px;width:min(460px,calc(100vw - 32px))}
+.toast{background:var(--ink);color:var(--bg);padding:11px 14px;border-radius:10px;font-size:13px;box-shadow:var(--shadow-lg);display:flex;gap:10px;align-items:center;animation:pop2 .25s ease}
+.toast svg{width:16px;height:16px;flex:none;color:var(--accent)}
+@keyframes pop2{from{opacity:0;transform:translateY(8px)}}
+
+/* Pack builder */
+.builder{display:grid;grid-template-columns:330px minmax(0,1fr);gap:16px;align-items:start}
+.opt{display:flex;gap:10px;align-items:flex-start;padding:9px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);cursor:pointer;font-size:13px}
+.opt input{margin-top:3px;accent-color:var(--accent)}
+.opt span{display:block;font-size:11.5px;color:var(--muted)}
+.opts{display:grid;gap:6px}
+.preview{background:var(--surface-3);border-radius:12px;padding:20px;display:flex;flex-direction:column;align-items:center;gap:18px;max-height:calc(100vh - 160px);overflow:auto;border:1px solid var(--line)}
+.page{flex:none;width:100%;max-width:860px;aspect-ratio:16/9;background:#fff;color:#0D1828;border-radius:4px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:3.2% 3.8%;display:flex;flex-direction:column;position:relative;overflow:hidden;font-size:clamp(6px,0.92vw,10.5px)}
+.page h2{font-family:var(--f-display);font-size:2em;color:#0D1828;font-weight:600;margin-bottom:.3em}
+.page .ph{display:flex;justify-content:space-between;align-items:center;font-size:.85em;color:#5E6E84;border-bottom:2px solid #0B8577;padding-bottom:.5em;margin-bottom:1em}
+.page .pf{margin-top:auto;display:flex;justify-content:space-between;font-size:.75em;color:#8A99AD;padding-top:.6em;border-top:1px solid #E3E9F1}
+.page .cols{display:grid;grid-template-columns:1.3fr 1fr;gap:1.6em;flex:1;min-height:0}
+.page .k4{display:grid;grid-template-columns:repeat(4,1fr);gap:.8em;margin-bottom:1em}
+.page .k4 div{border:1px solid #E3E9F1;border-radius:4px;padding:.6em .8em}
+.page .k4 b{display:block;font-family:var(--f-display);font-size:1.6em}
+.page .k4 span{font-size:.8em;color:#5E6E84}
+.page ul{margin:0;padding-left:1.2em;line-height:1.55}
+.page table{font-size:.92em}
+.page th{font-size:.8em;color:#5E6E84;border-color:#E3E9F1;padding:.35em .5em}
+.page td{border-color:#E3E9F1;padding:.35em .5em;color:#0D1828}
+.page{--ink:#0D1828;--ink-2:#2A3A52;--muted:#5E6E84;--line:#E3E9F1;--line-2:#C9D3E0;--surface:#FFFFFF;--surface-2:#F3F5F9;--surface-3:#E3E9F1;--good:#16803C;--bad:#C2352B;--warn:#B45309;--accent:#0B8577;--series-ghost:#AEBBCC}
+.page.cover{background:linear-gradient(135deg,#0E1A2B 0%,#12304A 60%,#0B8577 160%);color:#fff;justify-content:center}
+.page.cover h1{font-family:var(--f-display);font-size:3.2em;line-height:1.1;font-weight:600;color:#fff}
+.page.cover p{color:#B9C8DA;font-size:1.25em;margin:.6em 0 0}
+.page.cover .tagl{font-size:.9em;letter-spacing:.14em;text-transform:uppercase;color:#5EEAD4;font-weight:700}
+.page svg text{fill:#5E6E84}
+.page .nt{font-size:.85em;color:#2A3A52;background:#F3F7FB;border-left:3px solid #B8700E;padding:.6em .8em;margin-top:.8em}
+
+/* Responsive */
+@media (max-width:1180px){
+  .pipeline{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .g4{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .builder{grid-template-columns:minmax(0,1fr)}
+  .hero{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:920px){
+  .app{grid-template-columns:minmax(0,1fr)}
+  .rail{position:sticky;top:env(safe-area-inset-top,0px);height:auto;z-index:50;flex-direction:row;align-items:center;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-right,0px)) 8px max(12px,env(safe-area-inset-left,0px));gap:6px}
+  .brand{padding:0 8px 0 0}
+  .brand div{display:none}
+  .nav{display:flex;gap:2px}
+  .nav-group,.rail-foot{display:none}
+  .nav a{white-space:nowrap;padding:7px 10px}
+  .nav a.on::before{display:none}
+  .topbar{top:calc(env(safe-area-inset-top,0px) + 50px)}
+  .g2,.g3,.g-main,.g-main-r{grid-template-columns:minmax(0,1fr)}
+  .chain{grid-template-columns:minmax(0,1fr)}
+  .link,.link:first-child,.link:last-child{border-radius:10px;border:1px solid var(--line)!important}
+  .link+.link{margin-top:10px}
+  .link .arrow{display:none}
+}
+@media (max-width:560px){
+  .pipeline,.g4{grid-template-columns:minmax(0,1fr)}
+  .hero .facts{grid-template-columns:minmax(0,1fr)}
+  .grow,.gscale{grid-template-columns:100px minmax(0,1fr)}
+  .fab span{display:none}
+  .fab{padding:12px}
+  .crumb h1{font-size:17px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media print{
+  .rail,.topbar,.fab,.drawer,.scrim,.toasts,.builder>.stack{display:none!important}
+  .app{display:block}.content{padding:0}.view{display:none!important}.view#v-builder{display:block!important}
+  .builder{display:block}.preview{max-height:none;overflow:visible;background:none;padding:0;border:0}
+  .page{box-shadow:none;break-after:page;max-width:none;font-size:11px}
+}
+</style>
+
+</head>
+<body>
+
+<div class="app">
+  <aside class="rail" aria-label="MBR sections">
+    <div class="brand">
+      <div class="brand-mark"><svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/><circle cx="16" cy="7" r="2.2" fill="#fff" stroke="none"/></svg></div>
+      <div><b>MIS Agent</b><span>Kaveri Forge &amp; Components</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="rail-foot">
+      <div><span class="dot"></span>Agent online · 14 sources linked</div>
+      <div>Last full run: 02 Dec, 06:10 IST</div>
+      <div>Illustrative company · sample data</div>
+    </div>
+  </aside>
+
+  <div class="main">
+    <header class="topbar">
+      <div class="topbar-in">
+        <div class="crumb"><h1 id="vTitle">Command Centre</h1><p id="vSub">November 2026 MBR · FY 2026-27 · Consolidated · ₹ Crore</p></div>
+        <div class="top-actions">
+          <div class="seg" role="group" aria-label="Period">
+            <button id="perM" class="on" type="button">Month</button>
+            <button id="perY" type="button">YTD</button>
+          </div>
+          <button class="btn" id="btnRun" type="button"></button>
+          <button class="btn primary" id="btnExport" type="button"></button>
+          <button class="iconbtn" id="btnTheme" type="button" aria-label="Toggle light or dark theme"></button>
+        </div>
+      </div>
+    </header>
+
+    <main class="content">
+      <section class="view" id="v-overview"></section>
+      <section class="view" id="v-workflow"></section>
+      <section class="view" id="v-variance"></section>
+      <section class="view" id="v-financials"></section>
+      <section class="view" id="v-operations"></section>
+      <section class="view" id="v-capex"></section>
+      <section class="view" id="v-esg"></section>
+      <section class="view" id="v-compliance"></section>
+      <section class="view" id="v-signals"></section>
+      <section class="view" id="v-actions"></section>
+      <section class="view" id="v-builder"></section>
+    </main>
+  </div>
+</div>
+
+<button class="fab" id="fab" type="button"><span class="o"></span><span>Ask the MIS Agent</span></button>
+
+<div class="scrim" id="scrim"></div>
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mTitle"></div>
+
+<aside class="drawer" id="drawer" aria-label="Ask the MIS Agent">
+  <div class="drawer-h">
+    <span class="ai-badge" id="askBadge"></span>
+    <h3>Ask the MIS Agent</h3>
+    <button class="iconbtn" id="askClose" type="button" aria-label="Close" style="margin-left:auto">✕</button>
+  </div>
+  <div class="chat" id="chat"></div>
+  <div class="sugg" id="sugg"></div>
+  <form class="composer" id="askForm">
+    <input id="askInput" type="text" placeholder="Ask about any number in the pack…" autocomplete="off">
+    <button class="btn primary" type="submit">Ask</button>
+  </form>
+</aside>
+
+<div class="toasts" id="toasts" aria-live="polite"></div>
+
+<script>
+/* =====================================================================
+   SAMPLE DATA — illustrative company "Kaveri Forge & Components Ltd".
+   Forgings & machined parts for PV / CV / 2W / tractor OEMs + exports.
+   Units: ₹ Crore unless stated. FY 2026-27 (Apr–Mar). Period: Nov 2026.
+   ===================================================================== */
+const CO = {name:"Kaveri Forge & Components Ltd", short:"Kaveri Forge", period:"November 2026", fy:"FY 2026-27", q:"Q2 FY27"};
+const MONTHS = ["Apr","May","Jun","Jul","Aug","Sep","Oct","Nov"];
+
+const PL = {
+  M:{ // month: actual, budget, last year
+    rows:[
+      ["Net revenue from operations",318.4,299.8,281.2,"rev"],
+      ["Material cost (steel, alloys)",184.6,167.9,160.3,"cost"],
+      ["Power & fuel",21.9,19.5,19.0,"cost"],
+      ["Employee cost",24.1,23.8,21.6,"cost"],
+      ["Stores, repairs & conversion",15.8,14.6,14.1,"cost"],
+      ["Freight & logistics",9.4,8.7,8.2,"cost"],
+      ["SG&A and other overheads",11.2,11.6,10.5,"cost"],
+      ["EBITDA",51.4,53.7,47.5,"sub"],
+      ["Depreciation & amortisation",12.6,12.4,11.5,"cost"],
+      ["Finance cost",4.8,4.2,4.4,"cost"],
+      ["Other income",1.9,1.5,1.6,"rev"],
+      ["Profit before tax",35.9,38.6,33.2,"sub"],
+      ["Profit after tax",26.9,28.9,24.8,"sub"]
+    ]},
+  Y:{ rows:[
+      ["Net revenue from operations",2412.6,2388.0,2198.4,"rev"],
+      ["Material cost (steel, alloys)",1378.9,1342.5,1254.0,"cost"],
+      ["Power & fuel",158.4,152.0,146.1,"cost"],
+      ["Employee cost",189.6,188.2,171.0,"cost"],
+      ["Stores, repairs & conversion",118.2,114.6,108.4,"cost"],
+      ["Freight & logistics",70.5,68.5,64.3,"cost"],
+      ["SG&A and other overheads",84.2,96.8,83.6,"cost"],
+      ["EBITDA",412.8,425.4,371.0,"sub"],
+      ["Depreciation & amortisation",99.8,99.2,91.4,"cost"],
+      ["Finance cost",36.4,33.6,35.2,"cost"],
+      ["Other income",15.2,12.0,13.0,"rev"],
+      ["Profit before tax",291.8,304.6,257.4,"sub"],
+      ["Profit after tax",218.4,227.9,192.6,"sub"]
+    ]}
+};
+
+const TREND = {
+  rev:[284.1,291.6,296.0,287.4,301.2,312.5,321.4,318.4],
+  revB:[292.2,295,298,294,296,302,311,299.8],
+  ebitdaPct:[17.6,17.9,17.4,17.0,17.3,17.2,16.6,16.1],
+  ebitdaPctB:[17.8,17.9,17.8,17.8,17.7,17.8,17.9,17.9],
+  pat:[25.1,27.0,27.4,25.6,27.3,28.6,30.5,26.9],
+  vol:[38.2,39.0,39.6,38.9,40.1,41.3,42.0,41.85],
+  oee:[75.1,75.4,75.6,74.9,74.6,74.9,74.2,73.3],
+  otif:[95.2,95.6,95.0,94.8,94.5,94.6,93.9,93.4],
+  ccc:[47,48,48,50,51,52,54,55],
+  netdebt:[655,648,640,636,629,624,618,612],
+  capex:[18,49,84,121,163,204,256,306],
+  ghg:[0.66,0.65,0.66,0.67,0.66,0.67,0.68,0.68],
+  re:[16,17,17,18,18,18,18,18],
+  comp:[97,96,97,95,96,95,94,94]
+};
+
+const KPI = {
+  M:[
+    {id:"rev",l:"Net revenue",v:"₹318.4",u:"Cr",d:"+6.2% vs bud",d2:"+13.2% YoY",s:"good",sp:TREND.rev,go:"financials"},
+    {id:"ebitda",l:"EBITDA",v:"₹51.4",u:"Cr · 16.1%",d:"−180 bps vs bud",d2:"−₹2.3 Cr",s:"bad",sp:TREND.ebitdaPct,go:"variance"},
+    {id:"pat",l:"PAT",v:"₹26.9",u:"Cr",d:"−6.9% vs bud",d2:"+8.5% YoY",s:"warn",sp:TREND.pat,go:"financials"},
+    {id:"vol",l:"Dispatch volume",v:"41,850",u:"MT",d:"+4.1% vs bud",d2:"CV-led",s:"good",sp:TREND.vol,go:"operations"},
+    {id:"oee",l:"Group OEE",v:"73.3",u:"%",d:"Target 76.0%",d2:"Hosur 64%",s:"bad",sp:TREND.oee,go:"operations"},
+    {id:"otif",l:"OTIF to OEMs",v:"93.4",u:"%",d:"Target 95.0%",d2:"38 expedites",s:"warn",sp:TREND.otif,go:"operations"},
+    {id:"ccc",l:"Cash conversion",v:"55",u:"days",d:"Target 45",d2:"Steel pre-buy",s:"bad",sp:TREND.ccc,go:"financials",inv:true},
+    {id:"nd",l:"Net debt",v:"₹612",u:"Cr · 1.18x",d:"−₹6 Cr MoM",d2:"Covenant 2.5x",s:"good",sp:TREND.netdebt,go:"financials",inv:true},
+    {id:"capex",l:"Capex spent YTD",v:"₹306",u:"of ₹466 Cr",d:"₹24 Cr behind plan",d2:"2 projects red",s:"warn",sp:TREND.capex,go:"capex"},
+    {id:"ghg",l:"GHG intensity",v:"0.68",u:"tCO₂e/t",d:"Target 0.62",d2:"RE share 18%",s:"warn",sp:TREND.ghg,go:"esg",inv:true},
+    {id:"comp",l:"Compliance health",v:"94",u:"%",d:"2 critical items",d2:"CTO Hosur",s:"bad",sp:TREND.comp,go:"compliance"},
+    {id:"rpt",l:"Realisation per tonne",v:"₹76,080",u:"/ t",d:"+2.0% vs bud",d2:"Export mix",s:"good",sp:[74.4,74.8,74.7,73.9,75.1,75.7,76.5,76.1],go:"variance"}
+  ],
+  Y:[
+    {id:"rev",l:"Net revenue YTD",v:"₹2,412.6",u:"Cr",d:"+1.0% vs bud",d2:"+9.7% YoY",s:"good",sp:TREND.rev,go:"financials"},
+    {id:"ebitda",l:"EBITDA YTD",v:"₹412.8",u:"Cr · 17.1%",d:"−70 bps vs bud",d2:"−₹12.6 Cr",s:"bad",sp:TREND.ebitdaPct,go:"variance"},
+    {id:"pat",l:"PAT YTD",v:"₹218.4",u:"Cr",d:"−4.2% vs bud",d2:"+13.4% YoY",s:"warn",sp:TREND.pat,go:"financials"},
+    {id:"vol",l:"Dispatch YTD",v:"3,20,950",u:"MT",d:"+2.2% vs bud",d2:"+7.9% YoY",s:"good",sp:TREND.vol,go:"operations"},
+    {id:"oee",l:"Group OEE YTD",v:"74.8",u:"%",d:"Target 76.0%",d2:"Trending down",s:"warn",sp:TREND.oee,go:"operations"},
+    {id:"otif",l:"OTIF YTD",v:"94.6",u:"%",d:"Target 95.0%",d2:"",s:"warn",sp:TREND.otif,go:"operations"},
+    {id:"ccc",l:"Cash conversion",v:"55",u:"days",d:"Target 45",d2:"+8 days since Apr",s:"bad",sp:TREND.ccc,go:"financials",inv:true},
+    {id:"nd",l:"Net debt",v:"₹612",u:"Cr · 1.18x",d:"−₹43 Cr YTD",d2:"Covenant 2.5x",s:"good",sp:TREND.netdebt,go:"financials",inv:true},
+    {id:"capex",l:"Capex spent YTD",v:"₹306",u:"of ₹466 Cr",d:"₹24 Cr behind plan",d2:"2 projects red",s:"warn",sp:TREND.capex,go:"capex"},
+    {id:"ghg",l:"GHG intensity YTD",v:"0.67",u:"tCO₂e/t",d:"Target 0.62",d2:"",s:"warn",sp:TREND.ghg,go:"esg",inv:true},
+    {id:"comp",l:"Compliance health",v:"94",u:"%",d:"2 critical items",d2:"CTO Hosur",s:"bad",sp:TREND.comp,go:"compliance"},
+    {id:"rpt",l:"Realisation YTD",v:"₹75,170",u:"/ t",d:"+1.2% vs bud",d2:"Export mix",s:"good",sp:[74.4,74.8,74.7,73.9,75.1,75.7,76.5,76.1],go:"variance"}
+  ]
+};
+
+/* EBITDA bridge: Budget → Actual. Each driver is stitched to an operational and an external cause. */
+const BRIDGE = {
+  M:{start:53.7,end:51.4,axis:[40,66],steps:[
+    {k:"vol",l:"Volume",v:5.9},{k:"mix",l:"Price / mix",v:3.4},{k:"steel",l:"Steel price",v:-9.8},{k:"yield",l:"Yield",v:0.9},
+    {k:"power",l:"Power & fuel",v:-1.9},{k:"oee",l:"OEE / conversion",v:-1.4},{k:"mp",l:"Manpower",v:-0.3},{k:"frt",l:"Freight",v:-0.4},
+    {k:"fx",l:"FX",v:0.9},{k:"oh",l:"Overheads",v:0.4}]},
+  Y:{start:425.4,end:412.8,axis:[380,460],steps:[
+    {k:"vol",l:"Volume",v:14.2},{k:"mix",l:"Price / mix",v:9.6},{k:"steel",l:"Steel price",v:-38.4},{k:"yield",l:"Yield",v:4.1},
+    {k:"power",l:"Power & fuel",v:-6.2},{k:"oee",l:"OEE / conversion",v:-3.9},{k:"mp",l:"Manpower",v:-1.8},{k:"frt",l:"Freight",v:-1.6},
+    {k:"fx",l:"FX",v:6.8},{k:"oh",l:"Overheads",v:4.6}]}
+};
+
+const DRILL = {
+  vol:{owner:"Head of Sales & Marketing",conf:"Confirmed by owner",
+    fin:["Contribution from +1,650 MT over budget","Contribution margin ₹35,700/t on incremental tonnes","Revenue impact +₹12.5 Cr (volume only)"],
+    ops:{big:"41,850 MT dispatched",l:["Budget 40,200 MT (+4.1%)","Chakan at 88% capacity utilisation","CV forgings +12% over schedule"]},
+    ext:{big:"SIAM CV +9.2% YoY",l:["Domestic CV sales Oct +9.2% YoY","Tractor demand +11% on good kharif","Festive PV retail +4.1%"]},
+    f:"ΔVolume × Budget contribution/t = 1,650 MT × ₹35,700 = ₹5.9 Cr",
+    note:"Demand tailwind is real and broad-based in CV and tractors. Chakan is now the constraint at 88% utilisation, so further upside depends on Hosur recovering.",
+    src:["SAP SD · billing VF05","OEM schedules (EDI 830)","SIAM monthly release"]},
+  mix:{owner:"Head of Sales & Marketing",conf:"Confirmed by owner",
+    fin:["Realisation ₹76,080/t vs ₹74,580/t budget","Export share of revenue 24.0% vs 22.7%","Aftermarket mix lower (−₹3.0 Cr revenue)"],
+    ops:{big:"Export share 24%",l:["EU and US truck programmes ramped","Higher-weight crankshafts in mix","Aftermarket depot stocking slowed"]},
+    ext:{big:"US Class-8 orders steady",l:["EU truck registrations flat","US Class-8 build rate stable","Aftermarket channel inventory high"]},
+    f:"Σ (Actual price − Budget price) × Actual volume by SKU family = ₹3.4 Cr",
+    note:"Favourable mix from exports and heavy CV parts more than offsets weaker aftermarket.",
+    src:["SAP SD · pricing conditions","CO-PA by SKU family"]},
+  steel:{owner:"Head of Procurement",conf:"Confirmed by owner",
+    fin:["Gross headwind ₹12.5 Cr on 32,800 t consumed","Recovered via OEM indexation ₹2.7 Cr","Net impact −₹9.8 Cr; ₹7.1 Cr claimable in Q4 cycle"],
+    ops:{big:"32,800 t steel consumed",l:["Forging-grade SBQ at ₹61,200/t landed","Budget ₹57,400/t (+6.6%)","Pre-buy of 3,100 t above norm in Oct–Nov"]},
+    ext:{big:"SBQ steel +9.7% since Jun",l:["Domestic SBQ ₹55,800 → ₹61,200/t","Coking coal firmer on supply cuts","Safeguard duty on HRC imports holding prices"]},
+    f:"(₹61,200 − ₹57,400) × 32,800 t = ₹12.5 Cr gross; − ₹2.7 Cr indexed recovery = ₹9.8 Cr",
+    note:"Most of this is timing. OEM contracts index steel quarterly with a one-quarter lag, so ₹7.1 Cr is recoverable if claims are filed before the Dec 15 pricing window.",
+    src:["SAP MM · GR/IR, MB51","Contract index clauses (CLM)","SteelMint / JPC price series"]},
+  yield:{owner:"Plant Head, Chakan",conf:"Confirmed by owner",
+    fin:["Material saved on yield gain ₹0.9 Cr","Scrap credit lower by ₹0.1 Cr"],
+    ops:{big:"Yield 82.4% vs 81.8%",l:["Flash reduction project at Chakan","Die simulation on 6 high-runners","Hosur yield down to 80.6%"]},
+    ext:{big:"Scrap price −3% MoM",l:["Melting scrap softer","Lower credit on end cuts"]},
+    f:"Δ Yield 0.6 pp × input tonnes × steel price ≈ ₹0.9 Cr",
+    note:"Chakan's yield programme is working and should be replicated at Hosur once the press is stable.",
+    src:["MES yield log","SAP PP · production orders"]},
+  power:{owner:"Plant Head, Hosur",conf:"Commentary pending",
+    fin:["Rate ₹8.42/kWh vs ₹7.90 budget (−₹1.3 Cr)","Specific consumption 618 kWh/t vs 605 (−₹0.6 Cr)"],
+    ops:{big:"618 kWh/t",l:["Hosur on DG sets for 31 hours (grid outage)","Hosur consumption 671 kWh/t","Furnace idling during press breakdown"]},
+    ext:{big:"IEX DAM ₹5.9/kWh",l:["Exchange prices up 28% since Jun","Diesel ₹89.6/l","Solar open-access delayed (see Capex)"]},
+    f:"Rate variance + consumption variance = ₹1.3 Cr + ₹0.6 Cr = ₹1.9 Cr",
+    note:"Two causes: a higher grid tariff and Hosur running on diesel. The delayed 18 MWp solar project would have saved roughly ₹0.6 Cr this month.",
+    src:["Energy meters (SCADA)","DISCOM & IEX invoices","SAP FI · GL 510200"]},
+  oee:{owner:"Plant Head, Hosur",conf:"Confirmed by owner",
+    fin:["Repairs & spares over budget ₹0.8 Cr","Under-absorbed fixed conversion ₹0.6 Cr"],
+    ops:{big:"Hosur OEE 64% vs 72%",l:["4,000 T press hydraulic failure: 46 hrs","Die-change overruns: 22 hrs","Refurbishment capex 15% done vs 35% plan"]},
+    ext:{big:"Spares lead time 9 wks",l:["Imported hydraulic spares delayed","No local OEM service partner"]},
+    f:"Lost hours 113 × contribution/hr ₹54k + repairs ₹0.8 Cr ≈ ₹1.4 Cr",
+    note:"The press failure is the single root cause behind four variances: conversion cost, power, expedited freight and OTIF. Fast-tracking the refurbishment capex is the main fix.",
+    src:["SAP PM · breakdown orders","MES downtime log","Capex tracker (SAP PS)"]},
+  mp:{owner:"CHRO",conf:"Confirmed by owner",
+    fin:["Overtime at Chakan ₹0.4 Cr","Vacancies saved ₹0.1 Cr"],
+    ops:{big:"OT 11.2% of hours",l:["Chakan running 3 shifts + Sundays","Covering Hosur volume shortfall"]},
+    ext:{big:"Min. wage revision Oct",l:["Maharashtra VDA revision effective Oct"]},
+    f:"OT hours 18,400 × blended rate ≈ ₹0.4 Cr − vacancy savings ₹0.1 Cr",
+    note:"Overtime is a side effect of shifting Hosur load to Chakan.",
+    src:["HRMS · attendance","Payroll register"]},
+  frt:{owner:"Head of Supply Chain",conf:"Confirmed by owner",
+    fin:["38 expedited shipments ₹0.32 Cr","Diesel surcharge ₹0.08 Cr"],
+    ops:{big:"38 expedites",l:["31 of 38 from Hosur-supplied parts","Protected OTIF at two key OEMs"]},
+    ext:{big:"Diesel ₹89.6/l",l:["Truck freight index +2% MoM"]},
+    f:"Expedite premium ₹84k × 38 + surcharge = ₹0.4 Cr",
+    note:"Linked to the Hosur press failure. Without expedites, OTIF would have dropped to about 89%.",
+    src:["TMS shipment log","Freight invoices (AP)"]},
+  fx:{owner:"Treasurer",conf:"Confirmed by owner",
+    fin:["Export realisation at ₹88.6/$ vs ₹86.0 budget","Net of forward cover at ₹86.9 and imported inputs"],
+    ops:{big:"$8.6 M exports",l:["Unhedged receivables $14.2 M","Hedge ratio 38% vs policy 50–70%"]},
+    ext:{big:"USD/INR 88.6",l:["Rupee −2.9% since Jun","RBI intervening near 89"]},
+    f:"Δ Rate × unhedged USD exposure − import cost = ₹0.9 Cr",
+    note:"Gain this month, but the low hedge ratio leaves both upside and downside open. Treasury action recommended.",
+    src:["Treasury system","SAP FI · forex GL","RBI reference rate"]},
+  oh:{owner:"CFO Office",conf:"Confirmed by owner",
+    fin:["Travel & consulting deferred ₹0.3 Cr","IT licences lower ₹0.1 Cr"],
+    ops:{big:"Discretionary spend −3%",l:["Q3 travel freeze in effect"]},
+    ext:{big:"—",l:["No external driver"]},
+    f:"Budget − Actual on discretionary GLs = ₹0.4 Cr",
+    note:"Timing benefit; expected to reverse partly in Q4.",
+    src:["SAP FI · cost centre reports"]}
+};
+
+const SEGMENTS = [["Domestic CV",81.6,72.8],["Exports",76.3,68.2],["Domestic PV",72.4,70.1],["2-wheeler",38.2,39.5],["Tractor",34.9,31.2],["Aftermarket",15.0,18.0]];
+
+const WC = [
+  {k:"DSO",a:58,t:55,u:"days",imp:"₹26 Cr cash tied up",inv:true,note:"Two OEMs paying 8 days late"},
+  {k:"DIO",a:49,t:45,u:"days",imp:"₹19 Cr above norm",inv:true,note:"3,100 t steel pre-buy"},
+  {k:"DPO",a:52,t:55,u:"days",imp:"₹11 Cr opportunity",inv:false,note:"Capped by MSME 45-day rule"},
+  {k:"CCC",a:55,t:45,u:"days",imp:"₹56 Cr total",inv:true,note:"DSO + DIO − DPO"}
+];
+
+const CASH = [["Opening cash & equivalents",142.6],["Operating cash flow",38.2],["Capex paid",-50.4],["Net borrowings",8.0],["Interest paid",-4.6],["Closing cash & equivalents",133.8]];
+
+const PLANTS = [
+  {n:"Chakan, Pune",prod:14620,cu:88,oee:78,otif:96.1,ppm:182,yield:82.9,kwh:588,ltifr:0.21},
+  {n:"Hosur",prod:11240,cu:71,oee:64,otif:88.4,ppm:410,yield:80.6,kwh:671,ltifr:0.48},
+  {n:"Pantnagar",prod:8930,cu:83,oee:75,otif:94.7,ppm:230,yield:82.1,kwh:596,ltifr:0.00},
+  {n:"Sanand",prod:7310,cu:79,oee:73,otif:93.2,ppm:260,yield:83.4,kwh:574,ltifr:0.30}
+];
+const OEE_PLANT = {Chakan:[76,77,77,78,77,78,79,78],Hosur:[72,71,72,70,69,68,66,64],Pantnagar:[74,74,75,73,75,76,75,75],Sanand:[70,71,71,72,72,73,73,73]};
+const DOWNTIME = [["4,000 T press hydraulic failure",46],["Grid outage (on DG sets)",31],["Die-change overrun",22],["Steel shortage, 2 grades",14],["Quality hold, customer PPAP",9]];
+
+const CAPEX = [
+  {p:"Chakan 6,300 T press line",b:142,c:138,s:121,phy:84,pl:82,irr:22.5,st:"good",note:"Trial forgings started 24 Nov"},
+  {p:"Sanand Phase-2 machining",b:186,c:152,s:118,phy:58,pl:66,irr:19.2,st:"warn",note:"5-week slip: CNC import clearance"},
+  {p:"18 MWp solar (rooftop + open access)",b:64,c:58,s:31,phy:46,pl:60,irr:16.8,st:"bad",note:"DISCOM connectivity approval pending"},
+  {p:"Hosur press refurbishment",b:22,c:9,s:4,phy:15,pl:35,irr:41.0,st:"bad",note:"PO for hydraulics not yet released"},
+  {p:"SAP S/4HANA + MES rollout",b:38,c:31,s:22,phy:61,pl:64,irr:null,st:"warn",note:"MES go-live Hosur moved to Jan"},
+  {p:"Pantnagar ETP / ZLD upgrade",b:14,c:12,s:10,phy:78,pl:75,irr:null,st:"good",note:"Consent condition, on track"}
+];
+const SCURVE = {pl:[22,58,98,140,186,232,282,330,372,410,442,466],ac:[18,49,84,121,163,204,256,306]};
+const FYM = ["Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec","Jan","Feb","Mar"];
+
+const ESG = [
+  {k:"Scope 1 + 2 emissions",v:"28,300",u:"tCO₂e (Nov)",t:"−6% YoY target",s:"warn",d:"Scope 2 is 77% of total"},
+  {k:"GHG intensity",v:"0.68",u:"tCO₂e / t",t:"Target 0.62",s:"bad",d:"Hosur DG use added 0.01"},
+  {k:"Renewable electricity",v:"18%",u:"of consumption",t:"Target 25%",s:"bad",d:"Solar project delayed"},
+  {k:"Energy intensity",v:"2.47",u:"GJ / t",t:"Target 2.35",s:"warn",d:"BRSR Core attribute 2"},
+  {k:"Water recycled",v:"36%",u:"of withdrawal",t:"Target 40%",s:"warn",d:"Sanand meter estimated"},
+  {k:"Hazardous waste",v:"412",u:"t (Nov)",t:"100% to authorised TSDF",s:"good",d:"Manifests reconciled"},
+  {k:"LTIFR",v:"0.24",u:"per million hrs",t:"Target < 0.30",s:"good",d:"1 LTI at Hosur"},
+  {k:"Women in workforce",v:"11.2%",u:"of permanent staff",t:"Target 12%",s:"warn",d:"+0.8 pp YoY"}
+];
+
+const COMPLY = [
+  {d:"07",m:"Dec",t:"TDS / TCS deposit — November",a:"Income Tax · Sec 200",o:"Tax team",s:"good",st:"Ready · ₹6.84 Cr computed"},
+  {d:"11",m:"Dec",t:"GSTR-1 — November (5 GSTINs)",a:"CGST Act · Sec 37",o:"Indirect tax",s:"warn",st:"14 e-invoices with IRN errors"},
+  {d:"15",m:"Dec",t:"Advance tax — Q3 instalment",a:"Income Tax · Sec 211",o:"Tax team",s:"good",st:"₹38.2 Cr · funds earmarked"},
+  {d:"15",m:"Dec",t:"PF & ESI contributions",a:"EPF Act / ESI Act",o:"HR payroll",s:"good",st:"Challans generated"},
+  {d:"20",m:"Dec",t:"GSTR-3B — November",a:"CGST Act · Sec 39",o:"Indirect tax",s:"warn",st:"ITC ₹1.86 Cr unmatched in 2B"},
+  {d:"31",m:"Dec",t:"MSME payments within 45 days",a:"Income Tax · Sec 43B(h)",o:"Accounts payable",s:"bad",st:"₹3.4 Cr overdue · 27 vendors"},
+  {d:"31",m:"Jan",t:"Consent to Operate renewal — Hosur",a:"Water & Air Acts · TNPCB",o:"EHS",s:"bad",st:"Application not filed · expires 31 Jan"},
+  {d:"14",m:"Feb",t:"Q3 results to stock exchanges",a:"SEBI LODR · Reg 33",o:"Company Secretary",s:"good",st:"Limited review scheduled"}
+];
+
+const SIGNALS = [
+  {k:"Forging steel (SBQ)",u:"₹/t",v:[55800,56400,57900,59300,60500,61200],dir:"bad",chg:"+9.7% since Jun",imp:"Every ₹1,000/t = −₹2.3 Cr EBITDA a month after pass-through",src:"SteelMint / JPC"},
+  {k:"USD / INR",u:"₹",v:[86.1,86.4,87.0,87.6,88.1,88.6],dir:"good",chg:"+2.9% since Jun",imp:"Every ₹1 = +₹0.35 Cr a month on unhedged exports",src:"RBI reference rate"},
+  {k:"IEX day-ahead power",u:"₹/kWh",v:[4.6,4.9,5.2,5.4,5.7,5.9],dir:"bad",chg:"+28% since Jun",imp:"Every ₹0.5/kWh = −₹0.65 Cr a month",src:"IEX DAM"},
+  {k:"Domestic CV sales",u:"% YoY",v:[3.1,4.8,6.0,7.4,8.1,9.2],dir:"good",chg:"Accelerating",imp:"Every 1% volume = +₹0.62 Cr a month",src:"SIAM"},
+  {k:"Coking coal (premium HCC)",u:"$/t",v:[188,192,201,214,222,229],dir:"bad",chg:"+22% since Jun",imp:"Leads SBQ steel by ~6 weeks",src:"Platts (licensed)"},
+  {k:"IIP manufacturing",u:"% YoY",v:[3.9,4.2,4.0,4.4,4.5,4.6],dir:"good",chg:"Steady",imp:"Supports tractor & industrial demand",src:"MoSPI"}
+];
+
+const ACTIONS = [
+  {id:"A1",cat:"Financial",sev:"bad",t:"File steel price-escalation claims with 4 OEMs before the Dec 15 pricing window",
+   why:"Indexed contracts allow quarterly recovery. ₹7.1 Cr of Q3 steel inflation is unclaimed. The agent has computed each claim from contract index clauses and GR/IR data.",
+   imp:"+₹7.1 Cr",impL:"EBITDA, Q4",owner:"Head of Sales",conf:92,sys:"SAP SD · CLM · Email",
+   btn:"Draft claims",steps:["Pull contract index clauses from CLM","Compute claim per OEM from GR/IR quantities","Generate claim letters with workings","Route to Head of Sales for sign-off","Create SAP SD pricing condition records (pending approval)"],
+   payload:"TO: Commercial heads, 4 OEM accounts\nSUBJECT: Q3 FY27 steel price escalation — claim under clause 7.2 (index-linked pricing)\n\nOEM-A (CV crankshafts)   ₹2.84 Cr   base ₹57,400 → index ₹61,200/t\nOEM-B (PV knuckles)      ₹1.92 Cr\nOEM-C (Tractor gears)    ₹1.31 Cr\nOEM-D (Export, USD)      $0.12 M  (₹1.03 Cr)\n                         ───────\nTotal claim              ₹7.10 Cr\n\nAttachments: index workings (JPC series), GR/IR quantity statement, clause extracts.",
+   result:"4 claim letters drafted · SAP pricing request PR-2026-1184 awaiting approval"},
+  {id:"A2",cat:"Operations",sev:"bad",t:"Fast-track the Hosur 4,000 T press refurbishment and release the hydraulics PO",
+   why:"One press failure explains four variances: conversion cost, power, expedited freight and OTIF. The refurbishment is 15% done against a 35% plan because the PO is stuck in approval.",
+   imp:"+₹1.4 Cr",impL:"per month from Feb",owner:"Plant Head, Hosur",conf:88,sys:"SAP PM · SAP MM · SAP PS",
+   btn:"Create work order",steps:["Create SAP PM preventive order on press P-4000","Convert purchase requisition 10048812 to PO","Request expedited approval from COO (DoA level 3)","Book OEM service engineer slot","Update capex tracker milestone dates"],
+   payload:"SAP PM order type PM02 · Equipment P-4000 (Hosur)\nTask: Hydraulic power pack overhaul + accumulator replacement\nPlanned window: 14–17 Dec (aligned with OEM shutdown)\n\nPR 10048812 → PO (Vendor: hydraulics OEM) ₹3.6 Cr\nDoA: COO approval required above ₹2.5 Cr\nCapex WBS: CX-HSR-2611-03",
+   result:"PM order 4100023871 created · PO 4500198342 sent for COO approval"},
+  {id:"A3",cat:"Compliance",sev:"bad",t:"Clear ₹3.4 Cr of MSME dues older than 45 days before 31 Mar",
+   why:"Under Sec 43B(h), unpaid MSME dues beyond 45 days are disallowed as a deduction. 27 Udyam-registered vendors are overdue, mostly from GRN-to-invoice matching delays.",
+   imp:"₹0.86 Cr",impL:"tax avoided",owner:"Head of Accounts Payable",conf:96,sys:"SAP FI · F110 payment run",
+   btn:"Propose payment run",steps:["Filter open items: MSME flag + age > 45 days","Validate GRN/3-way match for 27 vendors","Propose F110 payment run for 12 Dec","Route to Treasurer for fund release","Send remittance advice to vendors"],
+   payload:"Payment proposal · run date 12-Dec-2026 · company code 1000\nVendors: 27 (MSME / Udyam verified)\nOpen items: 64 invoices · ₹3.42 Cr\nOldest: 71 days (Vendor 200341, Hosur castings)\nBlocked for GRN mismatch: 3 invoices · ₹0.21 Cr → routed to stores",
+   result:"Payment run proposal F110-1212 created · 3 invoices sent to stores for GRN fix"},
+  {id:"A4",cat:"Treasury",sev:"warn",t:"Raise the USD hedge ratio from 38% to 55% with layered forwards",
+   why:"Unhedged export receivables are $14.2 M. Policy band is 50–70%. The rupee is near RBI's defended zone, so the current gain could reverse.",
+   imp:"±₹4.9 Cr",impL:"risk reduced, 6 mo",owner:"Treasurer",conf:81,sys:"Treasury system",
+   btn:"Send to Treasury",steps:["Compute net USD exposure by maturity bucket","Propose layered forward ladder (1–6 months)","Check bank limits and pricing","Send recommendation to Treasurer","Log in hedge register for Board reporting"],
+   payload:"Hedge recommendation · USD/INR\nExposure (net): $14.2 M over 6 months\nCurrent cover: $5.4 M (38%)\nProposed additional: $2.4 M\n  Jan $0.6 M · Feb $0.6 M · Mar $0.5 M · Apr $0.4 M · May $0.3 M\nTarget cover: 55% (within 50–70% policy)",
+   result:"Recommendation sent to Treasurer · added to hedge committee agenda (09 Dec)"},
+  {id:"A5",cat:"Compliance",sev:"bad",t:"File the Hosur Consent to Operate renewal with TNPCB",
+   why:"The CTO expires on 31 Jan 2027 and the application should be filed at least 60 days ahead. Operating without valid consent risks a closure direction for the plant.",
+   imp:"₹110 Cr",impL:"monthly revenue at risk",owner:"Head of EHS",conf:97,sys:"Compliance tool · Email",
+   btn:"Prepare filing pack",steps:["Collect last 12 months of stack & effluent monitoring","Pull hazardous-waste manifests and annual return","Draft renewal application (Form I / XIII)","Assign task to Head of EHS with 10 Dec deadline","Schedule reminder to Company Secretary"],
+   payload:"TNPCB · Consent renewal pack — Hosur plant\n✓ Stack monitoring reports (12/12 months)\n✓ Effluent analysis (12/12 months)\n✓ Hazardous waste returns (Form 4)\n⚠ Fee challan — needs finance approval (₹4.6 lakh)\n⚠ Updated plant layout — awaiting from projects team",
+   result:"Filing pack prepared · task EHS-2291 assigned · due 10 Dec"},
+  {id:"A6",cat:"Financial",sev:"warn",t:"Hold payment to 19 vendors with unmatched GST input credit",
+   why:"₹1.86 Cr of ITC in the books does not appear in GSTR-2B because suppliers have not filed GSTR-1. Credit claimed without a match can be reversed with interest.",
+   imp:"₹1.86 Cr",impL:"ITC protected",owner:"Indirect Tax Lead",conf:90,sys:"GST portal · SAP FI · Email",
+   btn:"Notify vendors",steps:["Reconcile purchase register with GSTR-2B","Identify 19 non-filing suppliers","Send reminder emails with invoice list","Apply payment block (R) on affected invoices","Re-check on 2B refresh"],
+   payload:"Vendor reminder (19 suppliers)\n\"Our records show invoices totalling ₹X issued to Kaveri Forge in Nov 2026 not reflected in your GSTR-1. Please file by 11 Dec to avoid payment hold.\"\n\nSAP: payment block 'R' on 41 invoices · ₹1.86 Cr ITC",
+   result:"19 reminders sent · payment block applied on 41 invoices"},
+  {id:"A7",cat:"Working capital",sev:"warn",t:"Defer December steel call-off by 1,800 t to bring DIO back to norm",
+   why:"Inventory is 4 days above norm because of an October pre-buy. With steel still rising, the agent recommends deferring only the non-critical grades.",
+   imp:"₹11 Cr",impL:"cash released",owner:"Head of Procurement",conf:76,sys:"SAP MM · Supplier portal",
+   btn:"Propose schedule change",steps:["Check grade-wise cover days vs production plan","Select non-critical grades (cover > 25 days)","Draft revised delivery schedule for 2 mills","Simulate stock-out risk (none above 0.5%)","Send to Procurement for approval"],
+   payload:"Schedule agreement changes · Dec 2026\nMill 1: 20MnCr5  −1,100 t (cover 31 days)\nMill 2: 42CrMo4  −700 t (cover 27 days)\nCash release ≈ ₹11 Cr · stock-out risk 0.3%",
+   result:"Revised schedule sent to Procurement for approval"},
+  {id:"A8",cat:"ESG",sev:"warn",t:"Generate CBAM embedded-emissions declarations for 3 EU customers",
+   why:"EU importers need verified embedded-emissions data for steel goods under CBAM. Three customers have asked for it by January. The agent can compute it from plant meter data and the supplier steel emission factors.",
+   imp:"₹76 Cr",impL:"export revenue protected",owner:"Head of Sustainability",conf:84,sys:"ESG data hub · Email",
+   btn:"Generate declarations",steps:["Allocate plant Scope 1+2 to EU-bound SKUs","Apply supplier steel emission factors","Build CBAM communication template per customer","Flag 2 estimated meters for verifier","Route to Head of Sustainability"],
+   payload:"CBAM embedded emissions · Q3 2026 shipments\nCustomer EU-1: 2.31 tCO₂e/t (direct 0.21 · indirect 0.47 · precursor 1.63)\nCustomer EU-2: 2.28 tCO₂e/t\nCustomer EU-3: 2.35 tCO₂e/t\nData quality: 2 of 41 meters estimated (flagged)",
+   result:"3 declarations generated · sent for Sustainability review"},
+  {id:"A9",cat:"ESG",sev:"good",t:"Buy green power on the exchange until the solar project is commissioned",
+   why:"The renewable share is 7 points below target because the solar project is delayed. Green day-ahead market purchases can close half the gap at about ₹0.4/kWh premium.",
+   imp:"+3.5 pp",impL:"RE share",owner:"Head of Energy",conf:72,sys:"IEX GDAM · Email",
+   btn:"Send proposal",steps:["Estimate monthly shortfall vs 25% target","Price GDAM purchase for Dec–Mar","Compare cost vs BRSR target value","Send proposal to Head of Energy"],
+   payload:"Green power purchase (IEX GDAM)\nVolume: 0.9 GWh / month · Dec–Mar\nPremium over DAM: ~₹0.40/kWh → ₹0.36 Cr / month\nRE share impact: 18% → 21.5%",
+   result:"Proposal sent to Head of Energy"}
+];
+
+const SOURCES = [
+  {ic:"FI",n:"SAP S/4HANA FI/CO",d:"GL, cost centres, CO-PA",rec:412880},
+  {ic:"MM",n:"SAP MM / SD",d:"GR/IR, billing, pricing",rec:186420},
+  {ic:"PP",n:"SAP PP / PM",d:"Production & breakdown orders",rec:94310},
+  {ic:"TB",n:"Subsidiary ledgers",d:"2 subsidiaries · Tally / Excel TB",rec:18240},
+  {ic:"MES",n:"Plant MES / SCADA",d:"4 plants · OEE, yield, energy",rec:388700},
+  {ic:"HR",n:"HRMS & payroll",d:"Headcount, OT, LTI",rec:21460},
+  {ic:"TR",n:"Treasury & banks",d:"Cash, forwards, borrowings",rec:3180},
+  {ic:"PS",n:"Capex tracker",d:"SAP PS WBS + project MIS",rec:6240},
+  {ic:"ESG",n:"ESG data hub",d:"Meters, waste, water, safety",rec:41020},
+  {ic:"GST",n:"GST portal / IRP",d:"GSTR-2B, e-invoice status",rec:52310},
+  {ic:"CMP",n:"Compliance tool",d:"Statutory calendar, consents",rec:1260},
+  {ic:"XL",n:"Budget & forecast",d:"FY27 AOP + Q3 re-forecast",rec:14880},
+  {ic:"EXT",n:"Market data",d:"Steel, coal, FX, IEX, SIAM",rec:1840},
+  {ic:"DOC",n:"Contracts & emails",d:"OEM index clauses, commentary",rec:640}
+];
+
+const AGENTS = [
+  {n:"Finance Analyst",c:"#0B8577",d:"Closes the P&L, ties TB to GL and builds the variance bridge."},
+  {n:"Operations Analyst",c:"#3B6FD8",d:"Turns MES and PM data into OEE, yield and downtime drivers."},
+  {n:"Capex Controller",c:"#8A5CC2",d:"Tracks WBS spend, physical progress and slippage."},
+  {n:"ESG Reporter",c:"#16803C",d:"Computes BRSR Core metrics and CBAM data from meters."},
+  {n:"Compliance Sentinel",c:"#C2352B",d:"Watches statutory due dates, GST matching and consents."},
+  {n:"Macro Watcher",c:"#B8700E",d:"Reads external indicators and maps them to cost drivers."},
+  {n:"Narrative Writer",c:"#2A3A52",d:"Writes commentary, chases owners and assembles the pack."}
+];
+
+const EXCEPTIONS = [
+  {t:"Hosur production: MES vs SAP GR",d:"MES reports 11,282 MT; SAP goods receipts 11,240 MT. 42 MT gap traced to 3 unposted production orders. Routed to Plant Controller, Hosur."},
+  {t:"Intercompany mismatch ₹0.38 Cr",d:"Kaveri Exports Pte invoice dated 30 Nov booked in Dec by the subsidiary. Elimination entry proposed; awaiting confirmation."},
+  {t:"Sanand water meter offline 6 days",d:"Value estimated from 90-day trend (±4%). Flagged as estimate in the ESG section for the assurance provider."}
+];
+
+const NARR = {
+  M:"<p><b>November delivered revenue 6.2% ahead of budget at ₹318.4 Cr, but EBITDA missed by ₹2.3 Cr (16.1% margin, −180 bps).</b> Strong CV and tractor demand added ₹9.3 Cr through volume and mix. That gain was absorbed by steel prices, which cost ₹9.8 Cr net of indexed recovery.</p><p>The second story is <b>Hosur</b>. A 46-hour failure on the 4,000 T press pulled plant OEE to 64% and drove four separate variances: conversion cost, power on diesel sets, 38 expedited shipments and a 93.4% group OTIF. The refurbishment that fixes it is 20 points behind plan.</p><p><b>Three decisions are needed this month:</b> file ₹7.1 Cr of steel escalation claims before the Dec 15 window, release the Hosur hydraulics PO, and file the Hosur Consent to Operate renewal, which expires on 31 Jan.</p>",
+  Y:"<p><b>Year to date, revenue is 1.0% ahead of budget at ₹2,412.6 Cr and 9.7% above last year. EBITDA is ₹12.6 Cr behind budget at a 17.1% margin.</b> Volume and mix have added ₹23.8 Cr, FX ₹6.8 Cr and overhead control ₹4.6 Cr.</p><p>Steel inflation of ₹38.4 Cr net is the dominant headwind, with SBQ prices up 9.7% since June. Recovery lags by one quarter under OEM index clauses, so about ₹7 Cr of it should return in Q4.</p><p>Margin has slipped every month since September as Hosur OEE fell from 72% to 64%. <b>Working capital has worsened by 8 days</b>, mostly from a steel pre-buy, and capex is ₹24 Cr behind plan with solar and the Hosur refurbishment both red.</p>"
+};
+
+const READINESS = [
+  ["Financials & P&L","Auto · tied to TB","good"],["Variance bridge","Auto · 10 drivers mapped","good"],["Operations","Auto · 4 plants","good"],
+  ["Capex","Auto · 6 projects","good"],["ESG · BRSR Core","2 meters estimated","warn"],["Compliance","Auto · 2 critical","good"],
+  ["Owner commentary","9 of 11 confirmed","warn"],["CFO sign-off","Pending","warn"]
+];
+</script>
+
+<script>
+/* ============================ helpers ============================ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmt = (n,d=1) => Number(n).toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d});
+const cr = (n,d=1) => "₹" + fmt(n,d) + " Cr";
+const sg = (n,d=1) => (n>0?"+":n<0?"−":"") + fmt(Math.abs(n),d);
+let PER = "M";
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+
+const IC = {
+  overview:'<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+  workflow:'<circle cx="5" cy="6" r="2.5"/><circle cx="19" cy="6" r="2.5"/><circle cx="12" cy="18" r="2.5"/><path d="M7.5 6h9M6.3 8.2l4.4 7.6M17.7 8.2l-4.4 7.6"/>',
+  variance:'<path d="M3 20h18M5 16V8M9 16v-4M13 16V6M17 16v-6"/>',
+  financials:'<path d="M12 2v20M17 6H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>',
+  operations:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
+  capex:'<path d="M2 20h20M4 20V10l5-4v14M9 20V8l6-4v16M15 20v-9l5 3v6"/>',
+  esg:'<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.5 19 2c1 2 2 4.2 2 8 0 5.5-4.8 10-10 10z"/><path d="M2 21c0-3 1.9-5.4 5.1-6"/>',
+  compliance:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/>',
+  signals:'<path d="M2 12h3l3-8 4 16 3-8h7"/>',
+  actions:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+  builder:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h5"/>',
+  play:'<path d="M6 4l14 8-14 8z"/>',
+  dl:'<path d="M12 3v12M7 10l5 5 5-5M4 21h16"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
+  spark:'<path d="M12 2l2.4 7.6L22 12l-7.6 2.4L12 22l-2.4-7.6L2 12l7.6-2.4z"/>',
+  arrow:'<path d="M5 12h14M13 6l6 6-6 6"/>',
+  check:'<path d="M20 6 9 17l-5-5"/>',
+  x:'<path d="M18 6 6 18M6 6l12 12"/>'
+};
+const ic = (n,extra="") => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" ${extra}>${IC[n]||""}</svg>`;
+
+const VIEWS = [
+  {g:"MBR pack"},
+  {id:"overview",t:"Command Centre",s:"Monthly Business Review · the whole story on one screen"},
+  {id:"variance",t:"Variance Bridge",s:"Budget → Actual EBITDA, each driver stitched to its operational and external cause"},
+  {id:"financials",t:"Financials",s:"P&L, segment revenue, working capital and cash"},
+  {id:"operations",t:"Operations",s:"Plant performance: OEE, OTIF, quality, yield and energy"},
+  {id:"capex",t:"Capex",s:"Project portfolio, spend curve and slippage"},
+  {id:"esg",t:"ESG · BRSR Core",s:"Emissions, energy, water, waste and safety"},
+  {id:"compliance",t:"Compliance",s:"Statutory calendar, GST matching and consents"},
+  {id:"signals",t:"External Signals",s:"Market indicators mapped to cost drivers, with a what-if model"},
+  {g:"Agent"},
+  {id:"workflow",t:"Agent Workflow",s:"How the agent collects, reconciles, analyses and writes the pack"},
+  {id:"actions",t:"Insights & Actions",s:"Recommendations the agent can execute after your approval"},
+  {id:"builder",t:"MBR / QBR Builder",s:"Assemble, preview and export the review pack"}
+];
+
+/* ============================ charts ============================ */
+function niceTicks(min,max,n=4){
+  const span = max-min || 1, raw = span/n, mag = Math.pow(10,Math.floor(Math.log10(raw)));
+  const step = [1,2,2.5,5,10].map(m=>m*mag).find(s=>s>=raw);
+  const lo = Math.floor(min/step)*step, hi = Math.ceil(max/step)*step, t=[];
+  for(let v=lo; v<=hi+step/2; v+=step) t.push(+v.toFixed(6));
+  return t;
+}
+function spark(vals,color="var(--accent)",w=140,h=32){
+  const mn=Math.min(...vals), mx=Math.max(...vals), r=mx-mn||1;
+  const pts = vals.map((v,i)=>[ (i/(vals.length-1))*(w-6)+3, h-4-((v-mn)/r)*(h-10) ]);
+  const d = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+  const last = pts[pts.length-1];
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true">
+    <path d="${d} L${last[0]} ${h} L3 ${h}Z" style="fill:${color};opacity:.12"/>
+    <path d="${d}" style="fill:none;stroke:${color};stroke-width:1.8" vector-effect="non-scaling-stroke"/>
+    <circle cx="${last[0]}" cy="${last[1]}" r="2.6" style="fill:${color}"/></svg>`;
+}
+function lineChart({labels,series,h=230,w=640,yFmt=v=>v,min,max,unit="",bars}){
+  const P={l:44,r:16,t:14,b:26};
+  const all = series.flatMap(s=>s.vals.filter(v=>v!=null)).concat(bars?bars.vals:[]);
+  let mn = min??Math.min(...all), mx = max??Math.max(...all);
+  const ticks = niceTicks(mn,mx); mn=ticks[0]; mx=ticks[ticks.length-1];
+  const X = i => P.l + (i/(labels.length-1))*(w-P.l-P.r);
+  const Y = v => P.t + (1-(v-mn)/(mx-mn))*(h-P.t-P.b);
+  let g = ticks.map(t=>`<line class="grid" x1="${P.l}" x2="${w-P.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${P.l-8}" y="${Y(t)+4}" text-anchor="end">${yFmt(t)}</text>`).join("");
+  g += labels.map((l,i)=>`<text x="${X(i)}" y="${h-6}" text-anchor="middle">${l}</text>`).join("");
+  let s="";
+  series.forEach(se=>{
+    const pts = se.vals.map((v,i)=>v==null?null:[X(i),Y(v)]).filter(Boolean);
+    const d = pts.map((p,i)=>(i?"L":"M")+p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" ");
+    if(se.area) s+=`<path d="${d} L${pts[pts.length-1][0]} ${Y(mn)} L${pts[0][0]} ${Y(mn)}Z" style="fill:${se.color};opacity:.10"/>`;
+    s+=`<path d="${d}" style="fill:none;stroke:${se.color};stroke-width:${se.wd||2.2};${se.dash?"stroke-dasharray:5 5;":""}" stroke-linejoin="round" stroke-linecap="round"/>`;
+    if(!se.dash){const L=pts[pts.length-1]; s+=`<circle cx="${L[0]}" cy="${L[1]}" r="4" style="fill:var(--surface);stroke:${se.color};stroke-width:2.2"/>`;
+      if(se.endLabel!==false) s+=`<text x="${Math.min(L[0],w-P.r)}" y="${L[1]-10}" text-anchor="end" style="fill:${se.color};font-weight:600">${yFmt(se.vals.filter(v=>v!=null).slice(-1)[0])}${unit}</text>`;}
+  });
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img">${g}${s}</svg>`;
+}
+function waterfall(B,sel){
+  const w=820,h=310,P={l:46,r:12,t:26,b:48};
+  const [mn,mx]=B.axis;
+  const bars=[{k:"_s",l:"Budget",v:B.start,tot:true}].concat(B.steps).concat([{k:"_e",l:"Actual",v:B.end,tot:true,end:true}]);
+  const n=bars.length, bw=(w-P.l-P.r)/n;
+  const Y=v=>P.t+(1-(v-mn)/(mx-mn))*(h-P.t-P.b);
+  const ticks=niceTicks(mn,mx,5).filter(t=>t>=mn&&t<=mx);
+  let out=ticks.map(t=>`<line class="grid" x1="${P.l}" x2="${w-P.r}" y1="${Y(t)}" y2="${Y(t)}"/><text x="${P.l-8}" y="${Y(t)+4}" text-anchor="end">${fmt(t,0)}</text>`).join("");
+  let run=B.start;
+  bars.forEach((b,i)=>{
+    const x=P.l+i*bw+bw*0.16, bwid=bw*0.68;
+    let y0,y1,col;
+    if(b.tot){y0=Y(b.v);y1=Y(mn);col=b.end?"var(--accent)":"var(--series-ghost)";}
+    else{const a=run,z=run+b.v;y0=Y(Math.max(a,z));y1=Y(Math.min(a,z));col=b.v>=0?"var(--good)":"var(--bad)";run=z;}
+    const hgt=Math.max(2,y1-y0);
+    if(!b.tot&&i<n-1){}
+    out+=`<rect class="wf-bar ${sel===b.k?"sel":""}" data-k="${b.k}" x="${x}" y="${y0}" width="${bwid}" height="${hgt}" rx="3" style="fill:${col}"><title>${esc(b.l)}: ${b.tot?fmt(b.v):sg(b.v)} Cr</title></rect>`;
+    out+=`<text x="${x+bwid/2}" y="${y0-7}" text-anchor="middle" style="font-weight:600;fill:${b.tot?"var(--ink)":(b.v>=0?"var(--good)":"var(--bad)")}">${b.tot?fmt(b.v):sg(b.v)}</text>`;
+    const words=b.l.split(" "); const l1=words.length>1?words.slice(0,Math.ceil(words.length/2)).join(" "):b.l; const l2=words.length>1?words.slice(Math.ceil(words.length/2)).join(" "):"";
+    out+=`<text x="${x+bwid/2}" y="${h-P.b+16}" text-anchor="middle" style="fill:var(--ink-2)">${esc(l1)}</text>`;
+    if(l2) out+=`<text x="${x+bwid/2}" y="${h-P.b+29}" text-anchor="middle" style="fill:var(--ink-2)">${esc(l2)}</text>`;
+    if(i<n-1){const nx=P.l+(i+1)*bw+bw*0.16; const yy=Y(b.tot?b.v:run); out+=`<line x1="${x+bwid}" x2="${nx}" y1="${yy}" y2="${yy}" style="stroke:var(--line-2);stroke-dasharray:2 2"/>`;}
+  });
+  out+=`<path d="M${P.l-4} ${h-P.b-6} l8 -4 M${P.l-4} ${h-P.b-1} l8 -4" style="stroke:var(--muted);fill:none"/>`;
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" role="img" aria-label="EBITDA bridge">${out}</svg>`;
+}
+function ring(p,color,size=64,label){
+  const r=size/2-6,c=2*Math.PI*r;
+  return `<svg width="${size}" height="${size}" viewBox="0 0 ${size} ${size}" aria-hidden="true"><circle cx="${size/2}" cy="${size/2}" r="${r}" style="fill:none;stroke:var(--surface-3);stroke-width:6"/><circle cx="${size/2}" cy="${size/2}" r="${r}" style="fill:none;stroke:${color};stroke-width:6;stroke-linecap:round" stroke-dasharray="${c*p/100} ${c}" transform="rotate(-90 ${size/2} ${size/2})"/><text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle" style="font-family:var(--f-display);font-weight:600;font-size:${size/4.2}px;fill:var(--ink)">${label??p+"%"}</text></svg>`;
+}
+const sevCol = s => s==="good"?"var(--good)":s==="warn"?"var(--warn)":s==="bad"?"var(--bad)":"var(--accent)";
+const chip = (s,txt) => `<span class="chip ${s}"><span class="d"></span>${esc(txt)}</span>`;
+const srcLine = arr => `<div class="src">Source:${arr.map(a=>`<span class="tag">${esc(a)}</span>`).join("")}</div>`;
+
+/* ============================ shell ============================ */
+function buildNav(){
+  $("nav").innerHTML = VIEWS.map(v=>v.g?`<div class="nav-group">${v.g}</div>`:
+    `<a href="#${v.id}" data-v="${v.id}">${ic(v.id)}<span>${v.t}</span>${v.id==="actions"?`<span class="pill ai">${ACTIONS.length}</span>`:v.id==="compliance"?`<span class="pill">2</span>`:""}</a>`).join("");
+}
+const RENDER = {};
+let CUR = "overview";
+function show(id){
+  if(!RENDER[id]) id="overview";
+  CUR=id;
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("on",v.id==="v-"+id));
+  document.querySelectorAll(".nav a").forEach(a=>a.classList.toggle("on",a.dataset.v===id));
+  const v=VIEWS.find(x=>x.id===id);
+  $("vTitle").textContent=v.t;
+  $("vSub").textContent=(id==="builder"||id==="workflow"||id==="actions")?v.s:`${v.s} · ${PER==="M"?"November 2026":"YTD Apr–Nov 2026"} · ₹ Crore`;
+  RENDER[id]();
+  window.scrollTo({top:0});
+}
+function go(id){ if(location.hash.slice(1)===id) show(id); else location.hash=id; }
+window.addEventListener("hashchange",()=>show(location.hash.slice(1)||"overview"));
+
+function toast(msg){
+  const t=document.createElement("div"); t.className="toast"; t.innerHTML=ic("check")+`<span>${msg}</span>`;
+  $("toasts").appendChild(t); setTimeout(()=>{t.style.opacity="0";t.style.transition="opacity .3s";setTimeout(()=>t.remove(),300)},3800);
+}
+
+/* ============================ views ============================ */
+RENDER.overview = function(){
+  const K=KPI[PER], pl=PL[PER].rows;
+  const top = ACTIONS.slice(0,5);
+  const done = ACTION_STATE;
+  $("v-overview").innerHTML = `
+  <div class="hero">
+    <div>
+      <span class="ai-badge">${ic("spark")} Agent-written summary · ${PER==="M"?"November 2026":"YTD FY27"}</span>
+      <h2>${PER==="M"?"Revenue beat budget by 6.2%, but steel and one Hosur press cost ₹12.2 Cr of EBITDA":"Volume is ahead of plan; steel inflation and Hosur keep EBITDA ₹12.6 Cr short"}</h2>
+      <div class="narr" id="narr"></div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px">
+        <button class="btn primary" type="button" onclick="go('variance')">${ic("variance")} Open variance bridge</button>
+        <button class="btn" type="button" onclick="go('builder')">${ic("builder")} Build the MBR pack</button>
+        <button class="btn ai" type="button" onclick="openAsk('Why did EBITDA miss budget?')">${ic("spark")} Why did EBITDA miss?</button>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact"><div class="k">Pack prepared in</div><div class="v">3 h 42 m</div><div class="s">was 9–11 working days</div></div>
+      <div class="fact"><div class="k">Records reconciled</div><div class="v">12.4 lakh</div><div class="s">14 systems · TB tie-out ₹0.00</div></div>
+      <div class="fact"><div class="k">Exceptions raised</div><div class="v">3</div><div class="s">routed to owners with evidence</div></div>
+      <div class="fact"><div class="k">Value in open actions</div><div class="v">₹20.8 Cr</div><div class="s">9 actions ready to trigger</div></div>
+    </div>
+  </div>
+
+  <div class="section-h"><h2>Headline KPIs</h2><p>Click any tile to open its section</p></div>
+  <div class="kpis">${K.map(k=>`
+    <div class="kpi" tabindex="0" role="button" onclick="go('${k.go}')" onkeydown="if(event.key==='Enter')go('${k.go}')">
+      <span class="stripe" style="background:${sevCol(k.s)}"></span>
+      <div class="lbl"><span>${k.l}</span></div>
+      <div class="val num">${k.v}<small>${k.u}</small></div>
+      <div class="delta"><span style="color:${sevCol(k.s)}">${k.d}</span><span class="m">${k.d2}</span></div>
+      ${spark(k.sp,sevCol(k.s))}
+    </div>`).join("")}
+  </div>
+
+  <div class="grid g-main" style="margin-top:16px">
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><div><h3>Revenue and EBITDA margin, FY27</h3><p>Actual against budget, monthly</p></div>
+          <div class="r legend"><span><i style="background:var(--series-1)"></i>Revenue ₹ Cr</span><span><i class="line" style="background:var(--series-ghost)"></i>Budget</span><span><i class="line" style="background:var(--series-3)"></i>EBITDA %</span></div></div>
+        <div class="grid g2">
+          <div>${lineChart({labels:MONTHS,series:[{vals:TREND.revB,color:"var(--series-ghost)",dash:true},{vals:TREND.rev,color:"var(--series-1)",area:true}],yFmt:v=>fmt(v,0),h:210,w:420})}</div>
+          <div>${lineChart({labels:MONTHS,series:[{vals:TREND.ebitdaPctB,color:"var(--series-ghost)",dash:true},{vals:TREND.ebitdaPct,color:"var(--series-3)"}],yFmt:v=>fmt(v,1),unit:"%",min:15.5,max:18.5,h:210,w:420})}</div>
+        </div>
+        ${srcLine(["SAP FI · TB","AOP FY27"])}
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>EBITDA bridge, Budget to Actual</h3><p>Click a bar to see the operational driver behind it</p></div><div class="r"><button class="btn sm" type="button" onclick="go('variance')">Full analysis ${ic("arrow")}</button></div></div>
+        <div id="ovBridge">${waterfall(BRIDGE[PER])}</div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><div><span class="ai-badge">${ic("spark")} AI insights</span><h3 style="margin-top:4px">What needs your attention</h3></div><div class="r"><button class="btn sm" type="button" onclick="go('actions')">All ${ACTIONS.length}</button></div></div>
+        ${top.map(a=>`<div class="ins"><div class="sev ${a.sev}">${a.sev==="bad"?"!":a.sev==="warn"?"▲":"✓"}</div>
+          <div><h4>${esc(a.t)}</h4><p>${esc(a.owner)} · ${esc(a.cat)}</p>
+          <div style="margin-top:6px">${done[a.id]?chip("good","Triggered"):`<button class="btn sm ai" type="button" onclick="openAction('${a.id}')">${ic("actions")} ${esc(a.btn)}</button>`}</div></div>
+          <div class="imp">${a.imp}<small>${a.impL}</small></div></div>`).join("")}
+      </div>
+      <div class="card">
+        <div class="card-h"><div><h3>Pack readiness</h3><p>What the agent has assembled for the review</p></div><div class="r">${ring(84,"var(--accent)",54)}</div></div>
+        <div class="tbl-wrap"><table><tbody>${READINESS.map(r=>`<tr><td>${r[0]}</td><td class="n">${chip(r[2],r[1])}</td></tr>`).join("")}</tbody></table></div>
+      </div>
+    </div>
+  </div>`;
+  typeNarr($("narr"),NARR[PER]);
+  $("ovBridge").querySelectorAll(".wf-bar").forEach(b=>b.addEventListener("click",()=>{ if(!b.dataset.k.startsWith("_")){VAR_SEL=b.dataset.k; go("variance");}}));
+};
+
+let typeTimer;
+function typeNarr(el,html){
+  clearTimeout(typeTimer);
+  if(matchMedia("(prefers-reduced-motion: reduce)").matches){el.innerHTML=html;return;}
+  // reveal word-by-word while keeping tags intact; full text is set immediately for a complete resting state
+  const tmp=document.createElement("div"); tmp.innerHTML=html;
+  const words=tmp.textContent.split(/\s+/).length;
+  el.innerHTML=html; el.style.opacity=".25";
+  let i=0; el.classList.add("caret");
+  const step=()=>{ i+=6; el.style.opacity=String(Math.min(1,.25+i/words)); if(i<words) typeTimer=setTimeout(step,30); else {el.style.opacity="1";el.classList.remove("caret");}};
+  step();
+}
+
+/* ---------- Variance ---------- */
+let VAR_SEL="steel";
+RENDER.variance = function(){
+  const B=BRIDGE[PER];
+  const pos=B.steps.filter(s=>s.v>0).reduce((a,s)=>a+s.v,0), neg=B.steps.filter(s=>s.v<0).reduce((a,s)=>a+s.v,0);
+  $("v-variance").innerHTML = `
+  <div class="grid g4">
+    <div class="card flat"><div class="eyebrow">Budget EBITDA</div><div class="kpi-v" style="font-family:var(--f-display);font-size:24px;font-weight:600">${cr(B.start)}</div></div>
+    <div class="card flat"><div class="eyebrow">Favourable drivers</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600" class="good">${sg(pos)} Cr</div></div>
+    <div class="card flat"><div class="eyebrow">Adverse drivers</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600" class="bad">${sg(neg)} Cr</div></div>
+    <div class="card flat"><div class="eyebrow">Actual EBITDA</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600">${cr(B.end)} <span class="chip bad">${sg(B.end-B.start)}</span></div></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><div><h3>EBITDA bridge · ${PER==="M"?"November 2026":"YTD Apr–Nov"}</h3><p>Ten drivers, each computed from ERP quantities and rates. Axis starts at ₹${B.axis[0]} Cr. Select a bar.</p></div>
+      <div class="r legend"><span><i style="background:var(--good)"></i>Favourable</span><span><i style="background:var(--bad)"></i>Adverse</span><span><i style="background:var(--accent)"></i>Actual</span></div></div>
+    <div class="tbl-wrap"><div style="min-width:640px" id="wf">${waterfall(B,VAR_SEL)}</div></div>
+  </div>
+  <div id="drill" style="margin-top:16px"></div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><div><h3>Driver table</h3><p>Click a row to drill in. Commentary is drafted by the agent and confirmed by the owner.</p></div>
+      <div class="r"><button class="btn sm" type="button" onclick="exportCSV()">${ic("dl")} Export CSV</button></div></div>
+    <div class="tbl-wrap"><table>
+      <thead><tr><th>Driver</th><th class="n">Impact ₹ Cr</th><th>Operational link</th><th>External link</th><th>Owner</th><th>Status</th></tr></thead>
+      <tbody>${B.steps.map(s=>{const d=DRILL[s.k];return `<tr class="click ${VAR_SEL===s.k?"hl":""}" data-k="${s.k}"><td><b>${s.l}</b></td><td class="n ${s.v>=0?"good":"bad"}"><b>${sg(s.v)}</b></td><td>${esc(d.ops.big)}</td><td>${esc(d.ext.big)}</td><td>${esc(d.owner)}</td><td>${chip(d.conf.includes("pending")?"warn":"good",d.conf)}</td></tr>`}).join("")}</tbody>
+    </table></div>
+  </div>`;
+  const bind=()=>{
+    $("wf").querySelectorAll(".wf-bar").forEach(b=>b.addEventListener("click",()=>{if(!b.dataset.k.startsWith("_")){VAR_SEL=b.dataset.k;RENDER.variance();$("drill").scrollIntoView({behavior:"smooth",block:"nearest"});}}));
+    document.querySelectorAll("#v-variance tr.click").forEach(r=>r.addEventListener("click",()=>{VAR_SEL=r.dataset.k;RENDER.variance();$("drill").scrollIntoView({behavior:"smooth",block:"nearest"});}));
+  };
+  renderDrill(); bind();
+};
+function renderDrill(){
+  const s=BRIDGE[PER].steps.find(x=>x.k===VAR_SEL), d=DRILL[VAR_SEL];
+  const act=ACTIONS.find(a=>(VAR_SEL==="steel"&&a.id==="A1")||((VAR_SEL==="oee"||VAR_SEL==="frt")&&a.id==="A2")||(VAR_SEL==="fx"&&a.id==="A4")||(VAR_SEL==="power"&&a.id==="A9"));
+  $("drill").innerHTML=`
+  <div class="card">
+    <div class="card-h"><div><span class="eyebrow">Driver drill-down</span><h3 style="font-size:18px;margin-top:2px">${s.l}: <span class="${s.v>=0?"good":"bad"}">${sg(s.v)} Cr</span> ${PER==="Y"?'<span class="chip">YTD value · detail shown for Nov</span>':""}</h3></div>
+      <div class="r">${chip(d.conf.includes("pending")?"warn":"good",d.conf)}<span class="chip">${esc(d.owner)}</span></div></div>
+    <div class="chain">
+      <div class="link"><div class="t" style="color:var(--accent)">${ic("financials",'width="13" height="13"')} Financial</div><div class="big ${s.v>=0?"good":"bad"}">${sg(s.v)} Cr EBITDA</div><ul>${d.fin.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><span class="arrow">${ic("arrow")}</span></div>
+      <div class="link"><div class="t" style="color:var(--series-2)">${ic("operations",'width="13" height="13"')} Operational</div><div class="big">${esc(d.ops.big)}</div><ul>${d.ops.l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul><span class="arrow">${ic("arrow")}</span></div>
+      <div class="link"><div class="t" style="color:var(--ai)">${ic("signals",'width="13" height="13"')} External</div><div class="big">${esc(d.ext.big)}</div><ul>${d.ext.l.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+    </div>
+    <div class="grid g2" style="margin-top:14px">
+      <div><div class="eyebrow" style="margin-bottom:6px">How the agent computed it</div><div class="formula">${esc(d.f)}</div>${srcLine(d.src)}</div>
+      <div><div class="eyebrow" style="margin-bottom:6px"><span class="aic">Agent commentary</span> · for the MBR pack</div><div class="narr" style="font-size:13.5px">${esc(d.note)}</div>
+        ${act?`<div style="margin-top:10px">${ACTION_STATE[act.id]?chip("good","Action triggered: "+act.id):`<button class="btn ai sm" type="button" onclick="openAction('${act.id}')">${ic("actions")} ${esc(act.btn)} · ${act.imp}</button>`}</div>`:""}</div>
+    </div>
+  </div>`;
+}
+
+/* ---------- Financials ---------- */
+RENDER.financials = function(){
+  const rows=PL[PER].rows;
+  const rev=rows[0];
+  const t=rows.map(r=>{
+    const [n,a,b,ly,ty]=r; const fav = ty==="cost"? b-a : a-b; const vp = b? (fav/b*100):0; const yoy=ly?((a-ly)/ly*100):0;
+    const pctRev = (a/rev[1]*100);
+    return `<tr class="${ty==="sub"?"sub":""}"><td>${n}</td><td class="n">${fmt(a)}</td><td class="n muted">${ty!=="rev"||n.startsWith("Net")?fmt(pctRev):""}${ty!=="rev"||n.startsWith("Net")?"%":""}</td><td class="n">${fmt(b)}</td><td class="n ${fav>=0?"good":"bad"}">${sg(fav)}</td><td class="n ${fav>=0?"good":"bad"}">${sg(vp)}%</td><td class="n">${fmt(ly)}</td><td class="n ${ (ty==="cost"?-yoy:yoy)>=0?"good":"bad"}">${sg(yoy)}%</td></tr>`;}).join("");
+  const segMax=Math.max(...SEGMENTS.flatMap(s=>[s[1],s[2]]));
+  $("v-financials").innerHTML=`
+  <div class="card">
+    <div class="card-h"><div><h3>Profit & loss · ${PER==="M"?"November 2026":"YTD Apr–Nov"}</h3><p>Variance sign: positive is favourable to profit. Tied to trial balance; difference ₹0.00.</p></div>
+      <div class="r">${chip("good","TB tie-out ✓")}${chip("acc","Ind AS")}</div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>₹ Crore</th><th class="n">Actual</th><th class="n">% rev</th><th class="n">Budget</th><th class="n">Var</th><th class="n">Var %</th><th class="n">Last year</th><th class="n">YoY</th></tr></thead><tbody>${t}</tbody></table></div>
+    ${srcLine(["SAP FI · FS10N / TB","Consolidation (2 subs)","AOP FY27"])}
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h"><div><h3>Revenue by segment · November</h3><p>Actual against budget, ₹ Cr</p></div><div class="r legend"><span><i style="background:var(--series-1)"></i>Actual</span><span><i style="background:var(--series-ghost)"></i>Budget</span></div></div>
+      <div style="display:grid;gap:10px">${SEGMENTS.map(s=>`<div><div style="display:flex;justify-content:space-between;font-size:12.5px"><span>${s[0]}</span><span class="num"><b>${fmt(s[1])}</b> <span class="${s[1]>=s[2]?"good":"bad"}">${sg((s[1]-s[2])/s[2]*100)}%</span></span></div>
+        <div class="meter" style="margin-top:4px;height:8px"><i style="width:${s[1]/segMax*100}%;background:var(--series-1)"></i><span class="tg" style="left:${s[2]/segMax*100}%"></span></div></div>`).join("")}</div>
+      <p class="muted" style="font-size:12px;margin:12px 0 0">Black tick marks budget. CV and exports explain 86% of the revenue beat.</p>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><h3>Working capital</h3><p>Days against target, with cash impact</p></div><div class="r">${chip("bad","CCC +10 days vs target")}</div></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Metric</th><th class="n">Actual</th><th class="n">Target</th><th>Cash impact</th><th>Driver found by agent</th></tr></thead><tbody>
+      ${WC.map(w=>{const bad=w.inv?w.a>w.t:w.a<w.t;return `<tr class="${w.k==="CCC"?"sub":""}"><td><b>${w.k}</b></td><td class="n ${bad?"bad":"good"}">${w.a}</td><td class="n">${w.t}</td><td>${w.imp}</td><td class="muted" style="white-space:normal;min-width:160px">${w.note}</td></tr>`}).join("")}
+      </tbody></table></div>
+      <div class="section-h" style="margin:16px 0 8px"><h2 style="font-size:14px">Cash movement · November</h2></div>
+      <div class="tbl-wrap"><table><tbody>${CASH.map((c,i)=>`<tr class="${i===0||i===CASH.length-1?"sub":""}"><td>${c[0]}</td><td class="n ${i>0&&i<CASH.length-1?(c[1]>=0?"good":"bad"):""}">${i>0&&i<CASH.length-1?sg(c[1]):fmt(c[1])}</td></tr>`).join("")}</tbody></table></div>
+      ${srcLine(["SAP FI · AR/AP ageing","Treasury · bank statements"])}
+    </div>
+  </div>`;
+};
+
+/* ---------- Operations ---------- */
+RENDER.operations = function(){
+  const cell=(v,good,bad,inv,d=0)=>{const ok=inv? v<=good : v>=good; const ko=inv? v>=bad : v<=bad; const c=ok?"var(--good-soft)":ko?"var(--bad-soft)":"var(--warn-soft)"; const f=ok?"var(--good)":ko?"var(--bad)":"var(--warn)"; return `<td class="n h" style="background:${c};color:${f}">${typeof v==="number"?v.toLocaleString("en-IN",{minimumFractionDigits:d,maximumFractionDigits:d}):v}</td>`;};
+  const dmax=DOWNTIME[0][1];
+  $("v-operations").innerHTML=`
+  <div class="card">
+    <div class="card-h"><div><h3>Plant scorecard · November</h3><p>Green meets target, amber within 5%, red worse. Hosur is the outlier on every measure.</p></div><div class="r">${chip("bad","Hosur: 6 of 8 red")}</div></div>
+    <div class="tbl-wrap"><table class="heat"><thead><tr><th>Plant</th><th class="n">Production MT</th><th class="n">Capacity use %</th><th class="n">OEE %</th><th class="n">OTIF %</th><th class="n">Rejection PPM</th><th class="n">Yield %</th><th class="n">kWh / t</th><th class="n">LTIFR</th></tr></thead><tbody>
+    ${PLANTS.map(p=>`<tr><td><b>${p.n}</b></td><td class="n">${p.prod.toLocaleString("en-IN")}</td>${cell(p.cu,80,72)}${cell(p.oee,76,70)}${cell(p.otif,95,91,false,1)}${cell(p.ppm,200,300,true)}${cell(p.yield,82,81,false,1)}${cell(p.kwh,600,640,true)}${cell(p.ltifr,0.3,0.4,true,2)}</tr>`).join("")}
+    <tr class="sub"><td>Group</td><td class="n">42,100</td><td class="n">81</td><td class="n">73.3</td><td class="n">93.4</td><td class="n">262</td><td class="n">82.2</td><td class="n">618</td><td class="n">0.24</td></tr>
+    </tbody></table></div>
+    ${srcLine(["MES · 4 plants","SAP PP / QM","EHS incident log"])}
+  </div>
+  <div class="grid g-main" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h"><div><h3>OEE by plant, FY27</h3><p>Target 76%. Hosur has fallen 8 points in five months.</p></div>
+        <div class="r legend"><span><i class="line" style="background:var(--series-1)"></i>Chakan</span><span><i class="line" style="background:var(--bad)"></i>Hosur</span><span><i class="line" style="background:var(--series-2)"></i>Pantnagar</span><span><i class="line" style="background:var(--series-4)"></i>Sanand</span></div></div>
+      ${lineChart({labels:MONTHS,series:[{vals:MONTHS.map(()=>76),color:"var(--series-ghost)",dash:true},{vals:OEE_PLANT.Chakan,color:"var(--series-1)",endLabel:false},{vals:OEE_PLANT.Pantnagar,color:"var(--series-2)",endLabel:false},{vals:OEE_PLANT.Sanand,color:"var(--series-4)",endLabel:false},{vals:OEE_PLANT.Hosur,color:"var(--bad)",wd:3}],yFmt:v=>fmt(v,0),unit:"%",min:60,max:82,h:250})}
+    </div>
+    <div class="card">
+      <div class="card-h"><div><h3>Hosur downtime · November</h3><p>Hours lost, ranked</p></div><div class="r">${chip("bad","122 hrs")}</div></div>
+      <div style="display:grid;gap:10px">${DOWNTIME.map((d,i)=>`<div><div style="display:flex;justify-content:space-between;font-size:12.5px;gap:8px"><span>${d[0]}</span><b class="num">${d[1]} h</b></div><div class="meter" style="height:8px;margin-top:4px"><i style="width:${d[1]/dmax*100}%;background:${i===0?"var(--bad)":"var(--series-ghost)"}"></i></div></div>`).join("")}</div>
+      <div class="exc" style="margin-top:14px;border-left-color:var(--ai)"><b class="aic">Agent finding</b><p>Press P-4000 failure explains ₹1.4 Cr conversion, ₹0.6 Cr power and ₹0.4 Cr freight variance, and 2.7 points of group OTIF.</p><button class="btn sm ai" style="margin-top:8px" type="button" onclick="openAction('A2')">${ic("actions")} Create work order</button></div>
+    </div>
+  </div>
+  <div class="grid g4" style="margin-top:16px">
+    ${[["1 pt OEE at Hosur","₹0.18 Cr / month","conversion cost absorbed"],["1% yield, group","₹2.1 Cr / month","steel saved at current price"],["10 kWh / t","₹0.36 Cr / month","power at ₹8.42 / kWh"],["1 pt OTIF","₹0.15 Cr / month","expedite and penalty cost"]].map(x=>`<div class="card flat"><div class="eyebrow">Ops → ₹ sensitivity</div><div style="font-weight:600;margin-top:6px">${x[0]}</div><div style="font-family:var(--f-display);font-size:20px;font-weight:600" class="acc">${x[1]}</div><div class="muted" style="font-size:12px">${x[2]}</div></div>`).join("")}
+  </div>`;
+};
+
+/* ---------- Capex ---------- */
+RENDER.capex = function(){
+  const tb=CAPEX.reduce((a,c)=>a+c.b,0), ts=CAPEX.reduce((a,c)=>a+c.s,0), tc=CAPEX.reduce((a,c)=>a+c.c,0);
+  $("v-capex").innerHTML=`
+  <div class="grid g4">
+    <div class="card flat"><div class="eyebrow">FY27 capex budget</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600">${cr(tb,0)}</div></div>
+    <div class="card flat"><div class="eyebrow">Committed (POs)</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600">${cr(tc,0)}</div><div class="muted" style="font-size:12px">${fmt(tc/tb*100,0)}% of budget</div></div>
+    <div class="card flat"><div class="eyebrow">Spent YTD</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600">${cr(ts,0)}</div><div class="warn" style="font-size:12px">₹24 Cr behind plan</div></div>
+    <div class="card flat"><div class="eyebrow">Projects at risk</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600" class="bad">2 red · 2 amber</div></div>
+  </div>
+  <div class="grid g-main" style="margin-top:16px">
+    <div class="card">
+      <div class="card-h"><div><h3>Project portfolio</h3><p>Physical progress against plan (tick). Spend in ₹ Cr.</p></div></div>
+      <div class="tbl-wrap"><table><thead><tr><th>Project</th><th>Status</th><th style="min-width:150px">Physical vs plan</th><th class="n">Budget</th><th class="n">Committed</th><th class="n">Spent</th><th class="n">IRR</th></tr></thead><tbody>
+      ${CAPEX.map(c=>`<tr><td style="white-space:normal;min-width:200px"><b>${c.p}</b><div class="muted" style="font-size:11.5px">${c.note}</div></td><td>${chip(c.st,c.st==="good"?"On track":c.st==="warn"?"Slipping":"At risk")}</td>
+        <td><div style="display:flex;justify-content:space-between;font-size:11.5px"><span>${c.phy}%</span><span class="muted">plan ${c.pl}%</span></div><div class="meter" style="height:7px;margin-top:3px"><i style="width:${c.phy}%;background:${sevCol(c.st)}"></i><span class="tg" style="left:${c.pl}%"></span></div></td>
+        <td class="n">${c.b}</td><td class="n">${c.c}</td><td class="n">${c.s}</td><td class="n">${c.irr?c.irr+"%":"—"}</td></tr>`).join("")}
+      </tbody></table></div>
+      ${srcLine(["SAP PS · WBS actuals","Project MIS (weekly)","Capex approval register"])}
+    </div>
+    <div class="stack">
+      <div class="card">
+        <div class="card-h"><div><h3>Cumulative spend, FY27</h3><p>Plan against actual, ₹ Cr</p></div><div class="r legend"><span><i class="line" style="background:var(--series-ghost)"></i>Plan</span><span><i class="line" style="background:var(--series-2)"></i>Actual</span></div></div>
+        ${lineChart({labels:FYM,series:[{vals:SCURVE.pl,color:"var(--series-ghost)",dash:true},{vals:SCURVE.ac.concat([null,null,null,null]),color:"var(--series-2)",area:true}],yFmt:v=>fmt(v,0),h:220,w:460,min:0,max:500})}
+      </div>
+      <div class="exc" style="border-left-color:var(--ai)"><b class="aic">Agent finding: capex is driving the P&L</b><p>Two delayed projects are already costing money. The Hosur refurbishment (IRR 41%) is behind the OEE loss, and the solar delay keeps power cost about ₹0.6 Cr a month higher and the renewable share at 18%.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn sm ai" type="button" onclick="openAction('A2')">Release Hosur PO</button><button class="btn sm" type="button" onclick="openAction('A9')">Interim green power</button></div></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- ESG ---------- */
+RENDER.esg = function(){
+  $("v-esg").innerHTML=`
+  <div class="kpis">${ESG.map(e=>`<div class="kpi" style="cursor:default"><span class="stripe" style="background:${sevCol(e.s)}"></span><div class="lbl">${e.k}</div><div class="val num">${e.v}<small>${e.u}</small></div><div class="delta"><span style="color:${sevCol(e.s)}">${e.t}</span></div><div class="muted" style="font-size:11.5px;margin-top:4px">${e.d}</div></div>`).join("")}</div>
+  <div class="grid g3" style="margin-top:16px">
+    <div class="card"><div class="card-h"><div><h3>GHG intensity</h3><p>tCO₂e per tonne, target 0.62</p></div></div>
+      ${lineChart({labels:MONTHS,series:[{vals:MONTHS.map(()=>0.62),color:"var(--good)",dash:true},{vals:TREND.ghg,color:"var(--warn)",area:true}],yFmt:v=>fmt(v,2),min:0.58,max:0.70,h:200,w:420})}</div>
+    <div class="card"><div class="card-h"><div><h3>Renewable electricity share</h3><p>% of consumption, target 25%</p></div></div>
+      ${lineChart({labels:MONTHS,series:[{vals:MONTHS.map(()=>25),color:"var(--good)",dash:true},{vals:TREND.re,color:"var(--series-1)",area:true}],yFmt:v=>fmt(v,0),unit:"%",min:10,max:30,h:200,w:420})}</div>
+    <div class="card"><div class="card-h"><div><h3>CBAM readiness</h3><p>EU exports of steel goods</p></div><div class="r">${chip("warn","Due Jan")}</div></div>
+      <div style="display:flex;gap:14px;align-items:center">${ring(68,"var(--warn)",76)}<div style="font-size:12.8px">3 EU customers need embedded-emissions data. 39 of 41 meters are measured; 2 are estimated.</div></div>
+      <button class="btn sm ai" style="margin-top:12px" type="button" onclick="openAction('A8')">${ic("actions")} Generate declarations</button></div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><div><h3>BRSR Core data quality</h3><p>Which metrics are measured, estimated or pending assurance</p></div></div>
+    <div class="tbl-wrap"><table><thead><tr><th>Attribute</th><th>Source</th><th>Coverage</th><th>Status</th></tr></thead><tbody>
+      <tr><td>GHG emissions (Scope 1, 2)</td><td>Fuel GRNs, DISCOM bills, DG logs</td><td>4/4 plants</td><td>${chip("good","Measured")}</td></tr>
+      <tr><td>Energy footprint</td><td>SCADA energy meters</td><td>41/41 meters</td><td>${chip("good","Measured")}</td></tr>
+      <tr><td>Water footprint</td><td>Flow meters</td><td>11/12 meters</td><td>${chip("warn","Sanand estimated ±4%")}</td></tr>
+      <tr><td>Waste management</td><td>Form 4 manifests, TSDF receipts</td><td>All consignments</td><td>${chip("good","Reconciled")}</td></tr>
+      <tr><td>Employee wellbeing & safety</td><td>HRMS, EHS incident log</td><td>All sites</td><td>${chip("good","Measured")}</td></tr>
+      <tr><td>Gender diversity in wages</td><td>Payroll register</td><td>All employees</td><td>${chip("acc","Quarterly")}</td></tr>
+    </tbody></table></div>
+    ${srcLine(["ESG data hub","SCADA","HRMS","Waste manifests"])}
+  </div>`;
+};
+
+/* ---------- Compliance ---------- */
+RENDER.compliance = function(){
+  $("v-compliance").innerHTML=`
+  <div class="grid g4">
+    <div class="card flat" style="display:flex;gap:14px;align-items:center">${ring(94,"var(--warn)",70)}<div><div class="eyebrow">Compliance health</div><div style="font-weight:600">186 of 198 obligations on track</div></div></div>
+    <div class="card flat"><div class="eyebrow">Critical</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600" class="bad">2</div><div class="muted" style="font-size:12px">MSME 43B(h), Hosur CTO</div></div>
+    <div class="card flat"><div class="eyebrow">GST ITC at risk</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600" class="warn">₹1.86 Cr</div><div class="muted" style="font-size:12px">19 suppliers not in GSTR-2B</div></div>
+    <div class="card flat"><div class="eyebrow">Next due</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600">07 Dec</div><div class="muted" style="font-size:12px">TDS deposit · ready</div></div>
+  </div>
+  <div class="grid g-main" style="margin-top:16px">
+    <div class="card"><div class="card-h"><div><h3>Statutory calendar</h3><p>Next 75 days, with the agent's readiness check</p></div></div>
+      <div class="cal">${COMPLY.map(c=>`<div class="ce" style="border-left:3px solid ${sevCol(c.s)}"><div class="dt"><b>${c.d}</b><span>${c.m}</span></div><div style="min-width:0"><h4>${c.t}</h4><p>${c.a} · ${c.o}</p></div><div>${chip(c.s,c.st)}</div></div>`).join("")}</div>
+      ${srcLine(["Compliance tool","GST portal","SAP FI","TNPCB OCMMS"])}
+    </div>
+    <div class="stack">
+      <div class="card"><div class="card-h"><div><h3>MSME payables ageing</h3><p>Sec 43B(h): dues beyond 45 days are disallowed</p></div></div>
+        <div class="tbl-wrap"><table><thead><tr><th>Age bucket</th><th class="n">Vendors</th><th class="n">₹ Cr</th></tr></thead><tbody>
+          <tr><td>0–30 days</td><td class="n">212</td><td class="n">18.6</td></tr><tr><td>31–45 days</td><td class="n">64</td><td class="n">5.2</td></tr>
+          <tr><td class="bad"><b>46–60 days</b></td><td class="n bad">19</td><td class="n bad">2.6</td></tr><tr><td class="bad"><b>&gt; 60 days</b></td><td class="n bad">8</td><td class="n bad">0.8</td></tr></tbody></table></div>
+        <button class="btn sm ai" style="margin-top:12px" type="button" onclick="openAction('A3')">${ic("actions")} Propose payment run</button></div>
+      <div class="card"><div class="card-h"><div><h3>GSTR-2B vs purchase register</h3><p>November, 5 GSTINs</p></div></div>
+        <div class="tbl-wrap"><table><tbody><tr><td>ITC as per books</td><td class="n">₹41.72 Cr</td></tr><tr><td>ITC in GSTR-2B</td><td class="n">₹39.86 Cr</td></tr><tr class="sub"><td>Unmatched</td><td class="n warn">₹1.86 Cr</td></tr></tbody></table></div>
+        <button class="btn sm ai" style="margin-top:12px" type="button" onclick="openAction('A6')">${ic("actions")} Notify vendors</button></div>
+    </div>
+  </div>`;
+};
+
+/* ---------- External signals ---------- */
+const WHATIF={steel:61200,fx:88.6,power:5.9,cv:9.2};
+RENDER.signals = function(){
+  $("v-signals").innerHTML=`
+  <div class="grid g3">${SIGNALS.map(s=>`<div class="card">
+    <div class="card-h" style="margin-bottom:6px"><div><div class="eyebrow">${s.src}</div><h3 style="margin-top:2px">${s.k}</h3></div><div class="r">${chip(s.dir==="good"?"good":"bad",s.chg)}</div></div>
+    <div style="font-family:var(--f-display);font-size:24px;font-weight:600" class="num">${s.v[s.v.length-1].toLocaleString("en-IN")} <small class="muted" style="font-size:12px;font-family:var(--f-body)">${s.u}</small></div>
+    ${spark(s.v,s.dir==="good"?"var(--good)":"var(--bad)",300,46)}
+    <div class="muted" style="font-size:11px;display:flex;justify-content:space-between"><span>Jun</span><span>Nov</span></div>
+    <div style="font-size:12.5px;margin-top:8px;padding-top:8px;border-top:1px solid var(--line)"><span class="aic" style="font-weight:600">Impact on ${CO.short}:</span> ${s.imp}</div>
+  </div>`).join("")}</div>
+  <div class="card" style="margin-top:16px">
+    <div class="card-h"><div><span class="ai-badge">${ic("spark")} What-if model</span><h3 style="margin-top:4px">December EBITDA outlook under different market conditions</h3><p>Sensitivities are fitted by the agent from 24 months of ERP data. Base case is ₹54.2 Cr.</p></div><div class="r"><button class="btn sm" type="button" id="wiReset">Reset to base</button></div></div>
+    <div class="grid g-main">
+      <div style="display:grid;gap:16px" id="wiCtl">
+        ${[["steel","Forging steel ₹/t",56000,68000,200],["fx","USD / INR",84,92,0.1],["power","IEX power ₹/kWh",4,8,0.1],["cv","CV demand growth % YoY",-5,15,0.5]].map(c=>`<div class="field"><label for="wi-${c[0]}" style="display:flex;justify-content:space-between"><span>${c[1]}</span><b class="num" id="wv-${c[0]}" style="color:var(--ink)"></b></label><input type="range" id="wi-${c[0]}" min="${c[2]}" max="${c[3]}" step="${c[4]}" value="${WHATIF[c[0]]}" style="padding:0;accent-color:var(--accent)"></div>`).join("")}
+      </div>
+      <div class="card flat" style="background:var(--surface-2)">
+        <div class="eyebrow">December EBITDA</div>
+        <div style="font-family:var(--f-display);font-size:34px;font-weight:600" id="wiOut"></div>
+        <div id="wiDelta" style="font-weight:600"></div>
+        <div class="tbl-wrap" style="margin-top:10px"><table><tbody id="wiTbl"></tbody></table></div>
+      </div>
+    </div>
+  </div>`;
+  const calc=()=>{
+    const v={}; ["steel","fx","power","cv"].forEach(k=>v[k]=+$("wi-"+k).value);
+    const parts=[["Steel",-(v.steel-61200)/1000*2.3],["FX",(v.fx-88.6)*0.35],["Power",-(v.power-5.9)/0.5*0.65],["CV demand",(v.cv-9.2)*0.62*0.45]];
+    const tot=54.2+parts.reduce((a,p)=>a+p[1],0);
+    $("wv-steel").textContent="₹"+v.steel.toLocaleString("en-IN"); $("wv-fx").textContent="₹"+v.fx.toFixed(1); $("wv-power").textContent="₹"+v.power.toFixed(1); $("wv-cv").textContent=(v.cv>0?"+":"")+v.cv.toFixed(1)+"%";
+    $("wiOut").textContent=cr(tot); const d=tot-54.2; $("wiDelta").innerHTML=`<span class="${d>=0?"good":"bad"}">${sg(d)} Cr vs base</span> <span class="muted" style="font-weight:500">· margin ≈ ${fmt(tot/(318.4*(1+(v.cv-9.2)*0.0045))*100)}%</span>`;
+    $("wiTbl").innerHTML=parts.map(p=>`<tr><td>${p[0]}</td><td class="n ${p[1]>=0?"good":"bad"}">${sg(p[1])}</td></tr>`).join("");
+  };
+  ["steel","fx","power","cv"].forEach(k=>$("wi-"+k).addEventListener("input",calc));
+  $("wiReset").onclick=()=>{["steel","fx","power","cv"].forEach(k=>$("wi-"+k).value=WHATIF[k]);calc();};
+  calc();
+};
+</script>
+
+<script>
+/* ============================ Workflow ============================ */
+const STAGES=[
+  {n:"Collect",d:"Pull from ERP, ledgers, plants, banks, portals and market feeds"},
+  {n:"Reconcile",d:"TB to GL, subledgers, intercompany, plant MIS to ERP"},
+  {n:"Analyse",d:"Variance bridge, driver mapping, ops and macro linkage"},
+  {n:"Narrate",d:"Section commentary, insights and recommended actions"},
+  {n:"Review",d:"Owners confirm commentary; CFO signs off"},
+  {n:"Publish",d:"MBR / QBR pack, Excel backup, alerts"}
+];
+const OWNERS=[
+  ["Head of Procurement","Steel price variance","ok"],["Plant Head, Chakan","Yield and overtime","ok"],["Plant Head, Hosur","Press failure, power","pend"],
+  ["Head of Sales","Volume, mix, escalation","ok"],["Head of Supply Chain","Freight and OTIF","ok"],["Treasurer","FX and hedging","ok"],
+  ["Head of EHS","CTO renewal, LTI","ok"],["Head of Sustainability","BRSR, CBAM","ok"],["Company Secretary","LODR calendar","ok"],["CHRO","Manpower cost","ok"],["CFO","Final sign-off","pend"]
+];
+let RUN={state:"idle",i:0,timer:null,log:[],stage:-1,prog:[0,0,0,0,0,0],src:{},owners:{},exc:0,clock:0};
+function buildScript(){
+  const S=[]; const L=(st,cls,txt,extra={})=>S.push(Object.assign({st,cls,txt},extra));
+  L(0,"ag","Run MBR-NOV26 started · scope: consolidated, 4 plants, 2 subsidiaries, period 08 FY27");
+  SOURCES.forEach((s,i)=>{ L(0,"","→ "+s.n+" · connecting",{src:i,srcState:"live"});
+    L(0,i===4||i===8?"wa":"ok",`✓ ${s.n}: ${s.rec.toLocaleString("en-IN")} records${i===4?" · Hosur MES has 3 open orders":i===8?" · 1 meter offline":""}`,{src:i,srcState:i===4||i===8?"flag":"ok",p:(i+1)/SOURCES.length}); });
+  L(1,"ok","✓ Trial balance vs GL: Dr = Cr = ₹4,826.31 Cr · difference ₹0.00",{p:.2});
+  L(1,"ok","✓ AR / AP subledgers vs control accounts: matched",{p:.35});
+  L(1,"wa","⚠ Intercompany: Kaveri Exports Pte · ₹0.38 Cr cut-off difference → elimination proposed",{p:.5,exc:1});
+  L(1,"wa","⚠ Hosur production: MES 11,282 MT vs SAP GR 11,240 MT · 42 MT gap → Plant Controller",{p:.68,exc:1});
+  L(1,"wa","⚠ Sanand water meter offline 6 days → estimated from 90-day trend (±4%)",{p:.82,exc:1});
+  L(1,"ok","✓ Journal scan: 1,284 entries above ₹10 lakh reviewed · 0 unusual · 0 manual reversals",{p:1});
+  L(2,"ag","Finance Analyst: price-volume-mix across 1,412 SKUs",{p:.15});
+  L(2,"ag","Steel: (₹61,200 − ₹57,400) × 32,800 t = ₹12.5 Cr gross; indexed recovery ₹2.7 Cr → net −₹9.8 Cr",{p:.35});
+  L(2,"ai","◆ Operations Analyst: power, freight and conversion variances share one root cause → Press P-4000, Hosur (46 h breakdown)",{p:.55});
+  L(2,"ai","◆ Capex Controller: Hosur refurbishment 15% vs 35% plan; PR 10048812 waiting 19 days",{p:.7});
+  L(2,"ag","Macro Watcher: SBQ +9.7% since Jun · IEX +28% · USD/INR 88.6 · SIAM CV +9.2%",{p:.85});
+  L(2,"ok","✓ Bridge closes: Budget ₹53.7 Cr → Actual ₹51.4 Cr · unexplained ₹0.0 Cr",{p:1});
+  L(3,"ai","◆ Narrative Writer: drafted 11 section summaries and 10 driver commentaries",{p:.4});
+  L(3,"ai","◆ 9 recommended actions generated · ₹20.8 Cr of value identified",{p:.75});
+  L(3,"ok","✓ Every number in the pack linked to its source query",{p:1});
+  L(4,"ag","Commentary requests sent to 11 owners (email + Teams), each with pre-filled draft",{p:.1});
+  OWNERS.forEach((o,i)=>{ if(o[2]==="ok") L(4,"ok",`✓ ${o[0]} confirmed: ${o[1]}${i===0?" (edited 1 line)":""}`,{owner:i,p:.1+(i+1)/OWNERS.length*.85}); });
+  L(4,"wa","⚠ 2 pending: Plant Head Hosur (reminder scheduled 11:00), CFO sign-off",{p:1});
+  L(5,"ok","✓ MBR pack assembled: 11 pages · PPTX + HTML + Excel backup",{p:.6});
+  L(5,"ok","✓ Run complete · agent time 3 h 42 m · open for CFO review",{p:1,end:true});
+  return S;
+}
+let SCRIPT=buildScript();
+const clockFmt=m=>`${String(Math.floor(m/60)).padStart(1,"0")} h ${String(Math.round(m%60)).padStart(2,"0")} m`;
+
+RENDER.workflow=function(){
+  const trad=[["ERP extracts, plant MIS by email",0,3,"bad"],["Excel consolidation, 41 files",1,5,"bad"],["Reconciliation and tie-outs",2,6,"bad"],["Variance analysis",4,7,"warn"],["Commentary chase, 14 people",4,9,"bad"],["Deck formatting, versions",6,10,"warn"],["CFO review loops",7,10,"warn"]];
+  const ag=[["Collect and reconcile",0,.15,"acc"],["Analyse and narrate",.15,.3,"acc"],["Owner confirmations",.3,1.2,"acc"],["CFO review and sign-off",1.2,1.6,"acc"]];
+  const bar=(r)=>`<div class="grow"><div class="lab">${r[0]}</div><div class="track"><i style="left:${r[1]*10}%;width:${Math.max(.8,(r[2]-r[1])*10)}%;background:${r[3]==="acc"?"var(--accent)":r[3]==="bad"?"var(--bad)":"var(--warn)"};opacity:.85"></i></div></div>`;
+  $("v-workflow").innerHTML=`
+  <div class="grid g2">
+    <div class="card">
+      <div class="card-h"><div><h3>Today: 9–11 working days</h3><p>The story is stitched by hand across finance, plants, procurement, treasury, EHS and secretarial</p></div><div class="r">${chip("bad","WD+10")}</div></div>
+      <div class="gantt">${trad.map(bar).join("")}<div class="gscale"><div></div><div><span>WD1</span><span>WD3</span><span>WD5</span><span>WD7</span><span>WD9</span><span>WD10</span></div></div></div>
+    </div>
+    <div class="card">
+      <div class="card-h"><div><h3>With the MIS Agent: board-ready by WD+2</h3><p>The agent does the collection, tie-outs and first draft; people review and decide</p></div><div class="r">${chip("good","WD+2")}</div></div>
+      <div class="gantt">${ag.map(bar).join("")}<div class="gscale"><div></div><div><span>WD1</span><span>WD3</span><span>WD5</span><span>WD7</span><span>WD9</span><span>WD10</span></div></div></div>
+      <div class="grid g4" style="margin-top:14px;gap:8px">
+        ${[["−80%","cycle time"],["0","manual spreadsheets"],["100%","numbers traced to source"],["11","owners, one click each"]].map(x=>`<div><div style="font-family:var(--f-display);font-size:19px;font-weight:600" class="acc">${x[0]}</div><div class="muted" style="font-size:11.5px">${x[1]}</div></div>`).join("")}
+      </div>
+    </div>
+  </div>
+
+  <div class="section-h"><h2>Live run</h2><p>Press Run to watch the agent build the November pack. Times are compressed.</p>
+    <div style="margin-left:auto;display:flex;gap:8px;align-items:center"><span class="chip" id="runClock">Agent time 0 h 00 m</span><button class="btn primary" id="runBtn2" type="button">${ic("play")} Run agent</button></div></div>
+  <div class="pipeline" id="pipe">${STAGES.map((s,i)=>`<div class="stage" id="st-${i}"><div class="n">Step ${i+1}</div><h4>${s.n}</h4><p>${s.d}</p><div class="bar"><i id="sb-${i}"></i></div></div>`).join("")}</div>
+
+  <div class="grid g-main" style="margin-top:16px">
+    <div class="card"><div class="card-h"><div><h3>Data sources</h3><p>14 connectors · read-only service accounts · every pull logged</p></div></div>
+      <div class="sources" id="srcs">${SOURCES.map((s,i)=>`<div class="srcc" id="sc-${i}"><div class="ic">${s.ic}</div><div style="min-width:0"><b>${s.n}</b><span>${s.d}</span></div><i class="stt"></i></div>`).join("")}</div></div>
+    <div class="card"><div class="card-h"><div><h3>Agent log</h3><p>What it did, in order</p></div></div>
+      <div class="console" id="console" aria-live="polite"></div></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><div class="card-h"><div><h3>Exceptions raised</h3><p>Found during reconciliation and routed with evidence</p></div><div class="r"><span class="chip warn" id="excCount">0</span></div></div>
+      <div style="display:grid;gap:8px" id="excList"></div></div>
+    <div class="card"><div class="card-h"><div><h3>Owner commentary</h3><p>Pre-drafted by the agent, confirmed by each owner</p></div><div class="r"><span class="chip" id="ownCount">0 / ${OWNERS.length}</span></div></div>
+      <div class="tbl-wrap"><table><tbody id="ownTbl"></tbody></table></div></div>
+  </div>
+
+  <div class="section-h"><h2>Specialist sub-agents</h2><p>One orchestrator, seven specialists, shared data layer and audit trail</p></div>
+  <div class="agents">${AGENTS.map(a=>`<div class="agent"><div class="h"><span class="av" style="background:${a.c}">${a.n.split(" ").map(w=>w[0]).join("")}</span><b>${a.n}</b></div><p>${a.d}</p></div>`).join("")}</div>
+  <div class="card flat" style="margin-top:16px"><div class="card-h"><div><h3>Controls built in</h3></div></div>
+    <div class="grid g4" style="gap:12px">${[["Read-only by default","Writes to ERP only after a named approver clicks Approve"],["Maker-checker","Every action follows the delegation of authority matrix"],["Full lineage","Each figure links to the query, table and timestamp it came from"],["Data stays in India","Runs in your cloud tenancy; DPDP Act aligned"]].map(x=>`<div><b style="font-size:13px">${x[0]}</b><div class="muted" style="font-size:12px;margin-top:2px">${x[1]}</div></div>`).join("")}</div></div>`;
+  $("runBtn2").onclick=startRun;
+  paintRun();
+};
+function paintRun(){
+  if(CUR!=="workflow"||!$("console")) return;
+  const c=$("console");
+  c.innerHTML=RUN.log.length?RUN.log.map(l=>`<div class="l"><span class="t">${l.ts}</span> <span class="${l.cls}">${esc(l.txt)}</span></div>`).join(""):`<div class="l"><span class="t">06:10:00</span> Waiting. Press <span class="ag">Run agent</span> to start.</div>`;
+  c.scrollTop=c.scrollHeight;
+  STAGES.forEach((s,i)=>{const el=$("st-"+i); el.classList.toggle("run",RUN.stage===i&&RUN.state==="running"); el.classList.toggle("done",RUN.prog[i]>=1); $("sb-"+i).style.width=(RUN.prog[i]*100)+"%";});
+  SOURCES.forEach((s,i)=>{const el=$("sc-"+i); el.classList.remove("live","ok","flag"); if(RUN.src[i]) el.classList.add(RUN.src[i]);});
+  $("excCount").textContent=RUN.exc;
+  $("excList").innerHTML=RUN.exc?EXCEPTIONS.slice(0,RUN.exc).map(e=>`<div class="exc"><b>${e.t}</b><p>${e.d}</p></div>`).join(""):`<p class="muted" style="margin:0;font-size:12.5px">None yet. Exceptions appear here as the agent reconciles.</p>`;
+  const oc=Object.keys(RUN.owners).length;
+  $("ownCount").textContent=`${oc} / ${OWNERS.length}`;
+  $("ownTbl").innerHTML=OWNERS.map((o,i)=>`<tr><td>${o[0]}</td><td class="muted">${o[1]}</td><td class="n">${RUN.owners[i]?chip("good","Confirmed"):RUN.stage>=4||RUN.state==="done"?chip("warn","Pending"):chip("","Not sent")}</td></tr>`).join("");
+  $("runClock").textContent="Agent time "+clockFmt(RUN.clock);
+  const b=$("runBtn2"); if(b){b.disabled=RUN.state==="running"; b.innerHTML=ic("play")+(RUN.state==="running"?" Running…":RUN.state==="done"?" Run again":" Run agent");}
+}
+function startRun(){
+  if(RUN.state==="running") return;
+  if(CUR!=="workflow") go("workflow");
+  RUN={state:"running",i:0,timer:null,log:[],stage:0,prog:[0,0,0,0,0,0],src:{},owners:{},exc:0,clock:0};
+  updateRunBtn();
+  const t0=new Date(2026,11,2,6,10,2).getTime();
+  const tick=()=>{
+    const e=SCRIPT[RUN.i]; if(!e){RUN.state="done";updateRunBtn();paintRun();return;}
+    RUN.stage=e.st; if(e.src!=null) RUN.src[e.src]=e.srcState; if(e.p!=null) RUN.prog[e.st]=e.p; for(let k=0;k<e.st;k++) RUN.prog[k]=1;
+    if(e.exc) RUN.exc++; if(e.owner!=null) RUN.owners[e.owner]=1;
+    RUN.clock=Math.min(222,(RUN.i+1)/SCRIPT.length*222);
+    const ts=new Date(t0+RUN.clock*60000); RUN.log.push({ts:ts.toTimeString().slice(0,8),cls:e.cls,txt:e.txt});
+    RUN.i++; paintRun();
+    if(e.end){RUN.state="done";updateRunBtn();paintRun();toast("MBR pack ready for review · 11 pages · 3 exceptions routed");return;}
+    RUN.timer=setTimeout(tick, e.src!=null&&!e.p?120:e.st===4?220:420);
+  };
+  tick();
+}
+function updateRunBtn(){ $("btnRun").innerHTML=ic("play")+(RUN.state==="running"?" Agent running…":" Run agent"); $("btnRun").disabled=RUN.state==="running"; }
+
+/* ============================ Actions ============================ */
+const ACTION_STATE={};
+const LOG=[
+  {t:"06:42",b:"Exception routed: Hosur MES vs SAP GR",p:"Plant Controller, Hosur · evidence attached"},
+  {t:"06:51",b:"Commentary request sent to 11 owners",p:"Email + Teams, pre-filled drafts"},
+  {t:"08:05",b:"Head of Procurement confirmed steel commentary",p:"1 line edited"},
+  {t:"09:12",b:"Reminder scheduled for Plant Head, Hosur",p:"11:00 IST"}
+];
+let ACT_FILTER="All";
+RENDER.actions=function(){
+  const cats=["All",...new Set(ACTIONS.map(a=>a.cat))];
+  const list=ACTIONS.filter(a=>ACT_FILTER==="All"||a.cat===ACT_FILTER);
+  const trig=Object.keys(ACTION_STATE).length;
+  $("v-actions").innerHTML=`
+  <div class="grid g4">
+    <div class="card flat"><div class="eyebrow">Recommended actions</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600">${ACTIONS.length}</div></div>
+    <div class="card flat"><div class="eyebrow">Value identified</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600" class="acc">₹20.8 Cr</div><div class="muted" style="font-size:12px">plus ₹110 Cr/month revenue risk</div></div>
+    <div class="card flat"><div class="eyebrow">Triggered this session</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600">${trig}</div></div>
+    <div class="card flat"><div class="eyebrow">Average confidence</div><div style="font-family:var(--f-display);font-size:24px;font-weight:600">${Math.round(ACTIONS.reduce((a,x)=>a+x.conf,0)/ACTIONS.length)}%</div></div>
+  </div>
+  <div class="section-h"><div class="filters" id="actF">${cats.map(c=>`<button type="button" class="${c===ACT_FILTER?"on":""}" data-c="${c}">${c}</button>`).join("")}</div></div>
+  <div class="grid g-main">
+    <div class="grid g2" style="align-content:start">${list.map(a=>`
+      <div class="act ${ACTION_STATE[a.id]?"done":""}">
+        <div class="top">${chip(a.sev,a.sev==="bad"?"High priority":a.sev==="warn"?"Medium":"Opportunity")}<span class="chip">${a.cat}</span><span class="conf" style="margin-left:auto">Confidence <span class="m"><i style="width:${a.conf}%"></i></span>${a.conf}%</span></div>
+        <h4>${esc(a.t)}</h4>
+        <p>${esc(a.why)}</p>
+        <div class="meta"><span>Impact <b>${a.imp}</b> ${a.impL}</span><span>Owner <b>${esc(a.owner)}</b></span><span>Via <b>${esc(a.sys)}</b></span></div>
+        <div class="btns">${ACTION_STATE[a.id]?`${chip("good","Triggered")}<span class="muted" style="font-size:12px">${esc(a.result)}</span>`:`<button class="btn primary sm" type="button" onclick="openAction('${a.id}')">${ic("actions")} ${esc(a.btn)}</button><button class="btn sm" type="button" onclick="openAsk('Explain action ${a.id}: ${esc(a.t).replace(/'/g,"")}')">Ask why</button>`}</div>
+      </div>`).join("")}</div>
+    <div class="card" style="align-self:start"><div class="card-h"><div><h3>Activity log</h3><p>Every agent action is recorded for audit</p></div></div>
+      <div class="timeline">${LOG.slice().reverse().map(l=>`<div class="tl"><i></i><div><b>${esc(l.b)}</b><p>${l.t} IST · ${esc(l.p)}</p></div></div>`).join("")}</div></div>
+  </div>`;
+  document.querySelectorAll("#actF button").forEach(b=>b.onclick=()=>{ACT_FILTER=b.dataset.c;RENDER.actions();});
+};
+
+function openModal(html){ $("modal").innerHTML=html; $("modal").classList.add("on"); $("scrim").classList.add("on"); }
+function closeModal(){ $("modal").classList.remove("on"); if(!$("drawer").classList.contains("on")) $("scrim").classList.remove("on"); RENDER[CUR](); }
+function openAction(id){
+  const a=ACTIONS.find(x=>x.id===id);
+  openModal(`
+    <div class="modal-h"><div style="min-width:0"><span class="ai-badge">${ic("spark")} Agent action · ${a.id}</span><h3 id="mTitle" style="margin-top:4px">${esc(a.t)}</h3></div><button class="iconbtn" style="margin-left:auto;flex:none" type="button" onclick="closeModal()" aria-label="Close">✕</button></div>
+    <div class="modal-b">
+      <div class="grid g3" style="gap:10px">
+        <div class="fact"><div class="k">Impact</div><div class="v">${a.imp}</div><div class="s">${a.impL}</div></div>
+        <div class="fact"><div class="k">Owner</div><div class="v" style="font-size:15px">${esc(a.owner)}</div><div class="s">Confidence ${a.conf}%</div></div>
+        <div class="fact"><div class="k">Executes via</div><div class="v" style="font-size:15px">${esc(a.sys)}</div><div class="s">Read-only until approved</div></div>
+      </div>
+      <p style="margin:0;font-size:13px;color:var(--ink-2)">${esc(a.why)}</p>
+      <div><div class="eyebrow" style="margin-bottom:6px">Agent plan</div><div class="steps" id="aSteps">${a.steps.map((s,i)=>`<div class="step" id="as-${i}"><span class="c"></span><span>${esc(s)}</span><span class="muted" style="font-size:11px"></span></div>`).join("")}</div></div>
+      <div><div class="eyebrow" style="margin-bottom:6px">Draft prepared by the agent (editable)</div><textarea id="aPayload" class="payload" rows="8" style="width:100%;font:12px var(--f-mono);resize:vertical">${esc(a.payload)}</textarea></div>
+      <div class="grid g2" style="gap:10px">
+        <div class="field"><label for="aAppr">Approver (per delegation of authority)</label><select id="aAppr"><option>${esc(a.owner)}</option><option>CFO</option><option>COO</option></select></div>
+        <div class="field"><label for="aNote">Note to owner</label><input id="aNote" type="text" value="Please action before the MBR on 05 Dec."></div>
+      </div>
+      <div id="aResult"></div>
+    </div>
+    <div class="modal-f"><button class="btn" type="button" onclick="closeModal()">Cancel</button><button class="btn primary" id="aGo" type="button">${ic("check")} Approve and trigger</button></div>`);
+  $("aGo").onclick=()=>runAction(a);
+}
+function runAction(a){
+  const btn=$("aGo"); btn.disabled=true; btn.textContent="Executing…";
+  let i=0;
+  const next=()=>{
+    if(i>0){const p=$("as-"+(i-1)); p.classList.remove("run"); p.classList.add("ok"); p.querySelector(".c").innerHTML="✓"; p.lastElementChild.textContent="done";}
+    if(i>=a.steps.length){
+      ACTION_STATE[a.id]=true;
+      const now=new Date(); LOG.push({t:now.toTimeString().slice(0,5),b:`${a.id} triggered: ${a.btn}`,p:a.result});
+      $("aResult").innerHTML=`<div class="exc" style="border-left-color:var(--good)"><b class="good">Triggered</b><p>${esc(a.result)}. Approver: ${esc($("aAppr").value)}. Logged to audit trail.</p></div>`;
+      btn.textContent="Done"; btn.onclick=closeModal; btn.disabled=false;
+      toast(`${a.id} triggered · ${a.result}`); return;
+    }
+    const s=$("as-"+i); s.classList.add("run"); s.lastElementChild.textContent="running"; i++;
+    setTimeout(next,650);
+  };
+  next();
+}
+
+/* ============================ Ask the agent ============================ */
+let SAMPLE=null, DL=null;
+const CHAT=[];
+const SUGG=["Why did EBITDA miss budget?","What is going on at Hosur?","How much of the steel hit can we recover?","Why is working capital up?","What are the top compliance risks?","What does December look like?"];
+function contextText(){
+  const pl=r=>r.map(x=>`${x[0]}: actual ${x[1]}, budget ${x[2]}, LY ${x[3]}`).join("; ");
+  return `COMPANY: ${CO.name} (illustrative), Indian auto-component forgings maker, 4 plants (Chakan Pune, Hosur, Pantnagar, Sanand). Period ${CO.period}, ${CO.fy}. Units ₹ Crore.
+P&L MONTH: ${pl(PL.M.rows)}.
+P&L YTD Apr-Nov: ${pl(PL.Y.rows)}.
+EBITDA BRIDGE MONTH (budget 53.7 → actual 51.4): ${BRIDGE.M.steps.map(s=>s.l+" "+s.v).join(", ")}.
+EBITDA BRIDGE YTD (425.4 → 412.8): ${BRIDGE.Y.steps.map(s=>s.l+" "+s.v).join(", ")}.
+DRIVER DETAIL: ${Object.entries(DRILL).map(([k,d])=>`${k}: ${d.f}. ${d.note} Ops: ${d.ops.big}; ${d.ops.l.join("; ")}. External: ${d.ext.big}; ${d.ext.l.join("; ")}. Owner ${d.owner}.`).join(" | ")}
+SEGMENTS Nov actual vs budget: ${SEGMENTS.map(s=>s.join(" ")).join("; ")}.
+WORKING CAPITAL: ${WC.map(w=>`${w.k} ${w.a} vs target ${w.t} days (${w.imp}; ${w.note})`).join("; ")}. Net debt ₹612 Cr, 1.18x EBITDA.
+PLANTS Nov: ${PLANTS.map(p=>`${p.n}: prod ${p.prod} MT, cap use ${p.cu}%, OEE ${p.oee}%, OTIF ${p.otif}%, PPM ${p.ppm}, yield ${p.yield}%, ${p.kwh} kWh/t`).join("; ")}. Hosur downtime: ${DOWNTIME.map(d=>d[0]+" "+d[1]+"h").join(", ")}.
+CAPEX: ${CAPEX.map(c=>`${c.p}: budget ${c.b}, spent ${c.s}, physical ${c.phy}% vs plan ${c.pl}%, ${c.note}`).join("; ")}.
+ESG: ${ESG.map(e=>`${e.k} ${e.v} ${e.u} (${e.t})`).join("; ")}.
+COMPLIANCE: ${COMPLY.map(c=>`${c.d} ${c.m} ${c.t}: ${c.st}`).join("; ")}.
+EXTERNAL: ${SIGNALS.map(s=>`${s.k} latest ${s.v[s.v.length-1]} ${s.u} (${s.chg}); ${s.imp}`).join("; ")}. December EBITDA base forecast ₹54.2 Cr.
+ACTIONS: ${ACTIONS.map(a=>`${a.id} ${a.t} (impact ${a.imp} ${a.impL}, owner ${a.owner})`).join("; ")}.`;
+}
+const CANNED=[
+  [/ebitda|miss|margin|bridge|profit/i,"November EBITDA was ₹51.4 Cr against a ₹53.7 Cr budget, a ₹2.3 Cr miss and 180 bps of margin.\n\n• Favourable: volume +₹5.9 Cr (41,850 MT, CV-led), price/mix +₹3.4 Cr (exports at 24%), FX +₹0.9 Cr, yield +₹0.9 Cr.\n• Adverse: steel −₹9.8 Cr net (SBQ ₹61,200/t vs ₹57,400), power −₹1.9 Cr, Hosur conversion −₹1.4 Cr, freight −₹0.4 Cr.\n\nSteel is mostly timing: ₹7.1 Cr is claimable under OEM index clauses before the Dec 15 window (action A1).","SAP FI · CO-PA · MM GR/IR · JPC steel series"],
+  [/hosur|press|oee|downtime|otif/i,"Hosur OEE fell to 64% against a 72% plant target. The main cause is a 46-hour hydraulic failure on the 4,000 T press (P-4000), plus 31 hours on diesel sets during a grid outage.\n\nThat one failure shows up in four places: conversion cost −₹1.4 Cr, power −₹0.6 Cr, 38 expedited shipments −₹0.4 Cr, and about 2.7 points of group OTIF.\n\nThe refurbishment that fixes it is 15% done against a 35% plan because PR 10048812 has waited 19 days for approval. Action A2 creates the PM order and routes the PO to the COO.","SAP PM · MES downtime log · SAP PS"],
+  [/steel|material|rm|recover|escalation/i,"Steel cost ₹12.5 Cr more than budget: 32,800 t consumed at ₹61,200/t against ₹57,400/t. Index clauses recovered ₹2.7 Cr in-month, leaving a net ₹9.8 Cr hit.\n\nOEM contracts reset quarterly with a one-quarter lag, so ₹7.1 Cr is claimable now: OEM-A ₹2.84 Cr, OEM-B ₹1.92 Cr, OEM-C ₹1.31 Cr, OEM-D ₹1.03 Cr. The claims must be filed before the Dec 15 pricing window. Action A1 drafts all four letters with workings.","SAP MM · CLM index clauses · JPC / SteelMint"],
+  [/working capital|cash|dso|dio|dpo|inventory|ccc|debt/i,"Cash conversion is 55 days against a 45-day target, about ₹56 Cr of cash tied up.\n\n• DSO 58 vs 55: two OEMs paying 8 days late (₹26 Cr).\n• DIO 49 vs 45: a 3,100 t steel pre-buy in Oct–Nov (₹19 Cr).\n• DPO 52 vs 55: capped by the MSME 45-day rule.\n\nDeferring 1,800 t of non-critical December call-offs releases about ₹11 Cr with 0.3% stock-out risk (action A7). Net debt is still down ₹6 Cr this month at ₹612 Cr, 1.18x EBITDA.","SAP FI · AR/AP ageing · SAP MM stock"],
+  [/compliance|gst|msme|43b|cto|tnpcb|tax|lodr/i,"Two critical items:\n\n1. Hosur Consent to Operate expires 31 Jan 2027 and the renewal is not filed. A lapse risks a closure direction on a plant that bills about ₹110 Cr a month (action A5).\n2. ₹3.4 Cr of MSME dues are past 45 days across 27 vendors. Under Sec 43B(h) that is about ₹0.86 Cr of tax if not paid by 31 Mar (action A3).\n\nAlso watch ₹1.86 Cr of GST input credit missing from GSTR-2B (19 suppliers) and 14 e-invoices with IRN errors before GSTR-1 on 11 Dec.","Compliance tool · GST portal · SAP FI"],
+  [/esg|brsr|carbon|ghg|cbam|renewable|solar|emission/i,"GHG intensity is 0.68 tCO₂e/t against a 0.62 target, and the renewable share is 18% against 25%. Both are mainly due to the 18 MWp solar project, which is 46% complete against a 60% plan while DISCOM connectivity approval is pending.\n\nCBAM is the near-term commercial risk: three EU customers (about ₹76 Cr of exports) want embedded-emissions data by January. The agent can generate it from meter data (action A8). Two of 41 meters are estimated and flagged for the assurance provider.","ESG data hub · SCADA · capex tracker"],
+  [/fx|rupee|usd|hedge|currency/i,"The rupee at ₹88.6/$ added ₹0.9 Cr this month, net of forward cover at ₹86.9. But only 38% of the $14.2 M export exposure is hedged against a 50–70% policy band.\n\nAction A4 proposes a layered forward ladder of $2.4 M over Jan–May to take cover to 55%, which reduces about ₹4.9 Cr of six-month risk.","Treasury system · RBI reference rate"],
+  [/december|outlook|forecast|next month|q4/i,"The base forecast for December EBITDA is ₹54.2 Cr. The biggest swing factor is steel: every ₹1,000/t moves EBITDA by about ₹2.3 Cr a month after pass-through.\n\nUpside comes from filing escalation claims (₹7.1 Cr, booked in Q4) and Hosur recovery after the mid-December press overhaul. Downside comes from further steel increases (coking coal is up 22% since June and leads steel by about six weeks) and power prices. Try the what-if model on the External Signals page.","Agent forecast · 24-month driver regression"]
+];
+function cannedAnswer(q){ const m=CANNED.find(c=>c[0].test(q)); return m?{text:m[1],src:m[2]}:{text:"In November, revenue was ₹318.4 Cr (+6.2% vs budget) and EBITDA was ₹51.4 Cr (16.1%, −₹2.3 Cr vs budget). The miss comes from steel prices and the Hosur press failure. Three decisions are open: steel escalation claims, the Hosur hydraulics PO and the Hosur consent renewal.\n\nTry asking about EBITDA, Hosur, steel, working capital, compliance, ESG, FX or the December outlook.",src:"MBR pack · November 2026"}; }
+
+function renderChat(){
+  $("chat").innerHTML=CHAT.map(m=>m.r==="u"?`<div class="msg u">${esc(m.t)}</div>`:`<div class="msg a">${esc(m.t)}${m.src?`<span class="srcline">Sources: ${esc(m.src)}</span>`:""}</div>`).join("") || `<div class="msg a">I've read every number in the November pack and the systems behind it. Ask me why something moved, who owns it, or what to do next.</div>`;
+  $("chat").scrollTop=$("chat").scrollHeight;
+}
+let askBusy=false, askCtl=null;
+async function ask(q){
+  if(!q.trim()||askBusy) return;
+  askBusy=true; CHAT.push({r:"u",t:q}); const ans={r:"a",t:"Thinking…",src:""}; CHAT.push(ans); renderChat();
+  if(SAMPLE){
+    try{
+      askCtl=new AbortController();
+      const turns=CHAT.slice(0,-1).slice(-8).map(m=>({role:m.r==="u"?"user":"assistant",content:m.t}));
+      turns[turns.length-1]={role:"user",content:`You are the MIS Agent for the CFO of ${CO.name}. Answer using ONLY the data below. Be concise (under 160 words), lead with the number, use ₹ Cr and Indian number formatting, link financial variances to their operational and external causes, and name the relevant action ID when one exists. Plain text, short bullets allowed, no markdown headings or bold.\n\nDATA:\n${contextText()}\n\nQUESTION: ${q}`};
+      const {text}=await SAMPLE(turns,{signal:askCtl.signal,cache:false,onText:({text})=>{ans.t=text;renderChat();}});
+      ans.t=text; ans.src="Live answer · grounded in the MBR dataset";
+    }catch(e){ const c=cannedAnswer(q); ans.t=(e&&e.text)||c.text; ans.src=c.src+(e&&e.code==="not_granted"?" · offline answer":""); }
+  } else {
+    const c=cannedAnswer(q); ans.t=""; renderChat();
+    const words=c.text.split(/(\s+)/); let i=0;
+    await new Promise(res=>{const st=()=>{ans.t+=words.slice(i,i+4).join("");i+=4;renderChat(); if(i<words.length) setTimeout(st,22); else res();}; st();});
+    ans.src=c.src;
+  }
+  askBusy=false; renderChat();
+}
+function openAsk(q){
+  $("drawer").classList.add("on"); $("scrim").classList.add("on");
+  renderChat(); if(q) ask(q); else setTimeout(()=>$("askInput").focus(),250);
+}
+function closeAsk(){ $("drawer").classList.remove("on"); if(!$("modal").classList.contains("on")) $("scrim").classList.remove("on"); }
+</script>
+
+<script>
+/* ============================ Pack builder & export ============================ */
+const SECTIONS=[
+  {k:"exec",t:"Executive summary",d:"KPIs, story, decisions"},
+  {k:"pl",t:"P&L and EBITDA bridge",d:"Variance to budget with drivers"},
+  {k:"ops",t:"Operations",d:"Plant scorecard, Hosur"},
+  {k:"wc",t:"Working capital and cash",d:"DSO, DIO, DPO, cash flow"},
+  {k:"capex",t:"Capex",d:"Portfolio and slippage"},
+  {k:"esg",t:"ESG · BRSR Core",d:"Emissions, RE, CBAM"},
+  {k:"comp",t:"Compliance",d:"Statutory calendar, risks"},
+  {k:"ext",t:"External outlook",d:"Market drivers, December view"},
+  {k:"acts",t:"Actions and decisions",d:"What we need from this forum"},
+  {k:"lin",t:"Appendix: data lineage",d:"Sources and controls"}
+];
+const AUD={
+  Board:["exec","pl","wc","capex","esg","comp","acts"],
+  ExCo:["exec","pl","ops","wc","capex","esg","comp","ext","acts","lin"],
+  Plant:["exec","ops","capex","esg","acts"]
+};
+let PACK={type:"MBR",aud:"ExCo",sel:new Set(AUD.ExCo),ai:true};
+const QBR={rev:965.8,revB:915.8,ebitda:159.0,ebitdaB:164.0,pat:86.5,patB:89.7};
+
+function packMeta(){
+  return PACK.type==="MBR"?{title:"Monthly Business Review",per:"November 2026",short:"MBR · Nov 2026"}
+                          :{title:"Quarterly Business Review",per:"Q3 FY27 · Oct–Nov actual, December forecast",short:"QBR · Q3 FY27"};
+}
+function pageShell(n,title,body,meta){
+  return `<div class="page"><div class="ph"><span>${CO.name} · ${meta.short}</span><span>${n}</span></div><h2>${title}</h2>${body}<div class="pf"><span>Prepared by MIS Agent · reviewed by CFO Office · Draft v0.9 · 02 Dec 2026</span><span>Confidential · illustrative data</span></div></div>`;
+}
+function packPages(){
+  const m=packMeta(), q=PACK.type==="QBR", P=[]; let n=1;
+  P.push(`<div class="page cover"><div class="tagl">${m.title}</div><h1>${CO.name}</h1><p>${m.per} · Audience: ${PACK.aud==="Plant"?"Plant leadership":PACK.aud}</p><p style="font-size:.95em;margin-top:2.2em;color:#8FA3BB">Assembled by the MIS Agent from 14 systems · 12.4 lakh records reconciled · every figure traceable to source</p></div>`);
+  const has=k=>PACK.sel.has(k);
+  if(has("exec")){
+    const k4=q?[["Revenue",cr(QBR.rev),`+${fmt((QBR.rev/QBR.revB-1)*100)}% vs bud`],["EBITDA",cr(QBR.ebitda),`${fmt(QBR.ebitda/QBR.rev*100)}% · −${fmt(QBR.ebitdaB-QBR.ebitda)} Cr`],["PAT",cr(QBR.pat),`−${fmt(QBR.patB-QBR.pat)} Cr vs bud`],["Net debt","₹612 Cr","1.18x EBITDA"]]
+                 :[["Revenue","₹318.4 Cr","+6.2% vs bud"],["EBITDA","₹51.4 Cr","16.1% · −180 bps"],["PAT","₹26.9 Cr","−6.9% vs bud"],["OEE / OTIF","73.3% / 93.4%","targets 76 / 95"]];
+    const bullets=q?["Quarter revenue is tracking 5.5% ahead of budget on CV, tractor and export demand.","EBITDA is ₹5.0 Cr behind: steel inflation (SBQ +9.7% since June) and the Hosur press failure.","December forecast of ₹54.2 Cr assumes the Hosur overhaul completes by 17 Dec.","₹7.1 Cr of steel escalation will be billed in Q4 under OEM index clauses."]
+                   :["Revenue beat budget by 6.2%; volume and mix added ₹9.3 Cr.","Steel cost ₹9.8 Cr net of indexed recovery; ₹7.1 Cr is claimable in Q4.","One press failure at Hosur drove four variances and pulled OTIF to 93.4%.","Cash conversion worsened to 55 days on a steel pre-buy."];
+    P.push(pageShell(n++,PACK.aud==="Board"?"Summary for the Board":"Executive summary",`<div class="k4">${k4.map(k=>`<div><span>${k[0]}</span><b>${k[1]}</b><span>${k[2]}</span></div>`).join("")}</div>
+      <div class="cols"><div><b>What happened</b><ul>${bullets.map(b=>`<li>${b}</li>`).join("")}</ul></div>
+      <div><b>Decisions needed</b><ul><li>Approve steel escalation claims to 4 OEMs (₹7.1 Cr)</li><li>Release Hosur hydraulics PO (₹3.6 Cr)</li><li>File Hosur Consent to Operate renewal by 10 Dec</li><li>Raise USD hedge ratio to 55%</li></ul>
+      ${PACK.ai?`<div class="nt"><b>Agent note:</b> the Hosur press is the single root cause behind conversion, power, freight and OTIF variances. Fixing it is worth about ₹1.4 Cr a month.</div>`:""}</div></div>`,m));
+  }
+  if(has("pl")){
+    const rows=(q?PL.Y:PL.M).rows.filter(r=>["Net revenue from operations","Material cost (steel, alloys)","Power & fuel","Employee cost","EBITDA","Profit after tax"].includes(r[0]));
+    P.push(pageShell(n++,q?"P&L year to date and EBITDA bridge":"P&L and EBITDA bridge, November",`<div class="cols"><div>
+      <table><thead><tr><th>₹ Cr</th><th class="n">Actual</th><th class="n">Budget</th><th class="n">Var</th></tr></thead><tbody>${rows.map(r=>{const f=r[4]==="cost"?r[2]-r[1]:r[1]-r[2];return `<tr><td>${r[0]}</td><td class="n">${fmt(r[1])}</td><td class="n">${fmt(r[2])}</td><td class="n" style="color:${f>=0?"#16803C":"#C2352B"}">${sg(f)}</td></tr>`}).join("")}</tbody></table>
+      ${PACK.ai?`<div class="nt">${q?"YTD steel headwind ₹38.4 Cr is offset by volume, mix and FX of ₹30.6 Cr.":"Steel price −₹9.8 Cr and Hosur-linked costs −₹3.7 Cr outweigh volume and mix +₹9.3 Cr."}</div>`:""}</div>
+      <div>${waterfall(q?BRIDGE.Y:BRIDGE.M)}</div></div>`,m));
+  }
+  if(has("ops")) P.push(pageShell(n++,"Operations: plant performance",`<table><thead><tr><th>Plant</th><th class="n">Prod. MT</th><th class="n">Cap. use</th><th class="n">OEE</th><th class="n">OTIF</th><th class="n">PPM</th><th class="n">Yield</th><th class="n">kWh/t</th></tr></thead><tbody>${PLANTS.map(p=>`<tr><td>${p.n}</td><td class="n">${p.prod.toLocaleString("en-IN")}</td><td class="n">${p.cu}%</td><td class="n" style="color:${p.oee<70?"#C2352B":"inherit"}">${p.oee}%</td><td class="n">${p.otif}%</td><td class="n">${p.ppm}</td><td class="n">${p.yield}%</td><td class="n">${p.kwh}</td></tr>`).join("")}</tbody></table>
+    <div class="cols" style="margin-top:1em"><div><b>Hosur downtime, 122 hours</b><ul>${DOWNTIME.map(d=>`<li>${d[0]}: ${d[1]} h</li>`).join("")}</ul></div><div>${PACK.ai?`<div class="nt"><b>Root cause:</b> press P-4000 hydraulic failure. Refurbishment is 15% complete against 35% plan; PO pending COO approval.</div>`:""}</div></div>`,m));
+  if(has("wc")) P.push(pageShell(n++,"Working capital and cash",`<div class="cols"><div><table><thead><tr><th>Metric</th><th class="n">Actual</th><th class="n">Target</th><th>Impact</th></tr></thead><tbody>${WC.map(w=>`<tr><td>${w.k}</td><td class="n">${w.a}</td><td class="n">${w.t}</td><td>${w.imp}</td></tr>`).join("")}</tbody></table></div>
+    <div><table><tbody>${CASH.map(c=>`<tr><td>${c[0]}</td><td class="n">${fmt(c[1])}</td></tr>`).join("")}</tbody></table>${PACK.ai?`<div class="nt">Deferring 1,800 t of December steel releases ₹11 Cr with 0.3% stock-out risk.</div>`:""}</div></div>`,m));
+  if(has("capex")) P.push(pageShell(n++,"Capex portfolio",`<table><thead><tr><th>Project</th><th class="n">Budget</th><th class="n">Spent</th><th class="n">Physical</th><th class="n">Plan</th><th>Status</th></tr></thead><tbody>${CAPEX.map(c=>`<tr><td>${c.p}</td><td class="n">${c.b}</td><td class="n">${c.s}</td><td class="n">${c.phy}%</td><td class="n">${c.pl}%</td><td style="color:${c.st==="bad"?"#C2352B":c.st==="warn"?"#B45309":"#16803C"}">${c.note}</td></tr>`).join("")}</tbody></table>${PACK.ai?`<div class="nt">Spend ₹306 Cr against ₹330 Cr plan. The two red projects are already costing about ₹2 Cr a month in the P&L.</div>`:""}`,m));
+  if(has("esg")) P.push(pageShell(n++,"ESG · BRSR Core",`<div class="k4">${ESG.slice(0,4).map(e=>`<div><span>${e.k}</span><b>${e.v}</b><span>${e.t}</span></div>`).join("")}</div><div class="k4">${ESG.slice(4).map(e=>`<div><span>${e.k}</span><b>${e.v}</b><span>${e.t}</span></div>`).join("")}</div>${PACK.ai?`<div class="nt">CBAM: 3 EU customers (≈₹76 Cr exports) need embedded-emissions data by January. Declarations drafted from meter data.</div>`:""}`,m));
+  if(has("comp")) P.push(pageShell(n++,"Compliance",`<table><thead><tr><th>Due</th><th>Obligation</th><th>Status</th></tr></thead><tbody>${COMPLY.map(c=>`<tr><td>${c.d} ${c.m}</td><td>${c.t}</td><td style="color:${c.s==="bad"?"#C2352B":c.s==="warn"?"#B45309":"#16803C"}">${c.st}</td></tr>`).join("")}</tbody></table>`,m));
+  if(has("ext")) P.push(pageShell(n++,"External outlook",`<table><thead><tr><th>Indicator</th><th class="n">Latest</th><th>Change</th><th>Impact on us</th></tr></thead><tbody>${SIGNALS.map(s=>`<tr><td>${s.k}</td><td class="n">${s.v[s.v.length-1].toLocaleString("en-IN")} ${s.u}</td><td>${s.chg}</td><td style="white-space:normal">${s.imp}</td></tr>`).join("")}</tbody></table>${PACK.ai?`<div class="nt">December EBITDA base case ₹54.2 Cr. Coking coal leads steel by about six weeks and points to further pressure in Q4.</div>`:""}`,m));
+  if(has("acts")) P.push(pageShell(n++,"Actions and decisions",`<table><thead><tr><th>#</th><th>Action</th><th class="n">Impact</th><th>Owner</th><th>Status</th></tr></thead><tbody>${ACTIONS.map(a=>`<tr><td>${a.id}</td><td style="white-space:normal">${a.t}</td><td class="n">${a.imp}</td><td>${a.owner}</td><td style="color:${ACTION_STATE[a.id]?"#16803C":"#5E6E84"}">${ACTION_STATE[a.id]?"Triggered":"For approval"}</td></tr>`).join("")}</tbody></table>`,m));
+  if(has("lin")) P.push(pageShell(n++,"Appendix: data lineage and controls",`<div class="cols"><div><table><thead><tr><th>Source</th><th class="n">Records</th></tr></thead><tbody>${SOURCES.map(s=>`<tr><td>${s.n}</td><td class="n">${s.rec.toLocaleString("en-IN")}</td></tr>`).join("")}</tbody></table></div><div><b>Controls</b><ul><li>Trial balance tie-out: difference ₹0.00</li><li>Intercompany eliminations reconciled (1 open, ₹0.38 Cr)</li><li>Plant MIS vs ERP: 1 exception, routed</li><li>2 ESG meters estimated, flagged for assurance</li><li>11 owner confirmations (9 received)</li><li>Read-only connectors; writes only after approval</li></ul></div></div>`,m));
+  return P;
+}
+RENDER.builder=function(){
+  $("v-builder").innerHTML=`
+  <div class="builder">
+    <div class="stack">
+      <div class="card">
+        <div class="field"><label>Pack type</label><div class="seg" id="pType"><button type="button" data-v="MBR">MBR · Nov 2026</button><button type="button" data-v="QBR">QBR · Q3 FY27</button></div></div>
+        <div class="field" style="margin-top:12px"><label>Audience</label><div class="seg" id="pAud"><button type="button" data-v="Board">Board</button><button type="button" data-v="ExCo">ExCo</button><button type="button" data-v="Plant">Plant heads</button></div></div>
+        <div class="field" style="margin-top:12px"><label>Sections</label><div class="opts">${SECTIONS.map(s=>`<label class="opt"><input type="checkbox" id="ps-${s.k}" data-k="${s.k}" ${PACK.sel.has(s.k)?"checked":""}><div><b style="font-weight:600">${s.t}</b><span>${s.d}</span></div></label>`).join("")}</div></div>
+        <label class="opt" style="margin-top:10px"><input type="checkbox" id="pAI" ${PACK.ai?"checked":""}><div><b style="font-weight:600">Include agent commentary</b><span>Root causes and recommendations on each page</span></div></label>
+      </div>
+      <div class="card">
+        <div class="eyebrow" style="margin-bottom:8px">Export</div>
+        <div style="display:grid;gap:8px">
+          <button class="btn primary" type="button" id="xPptx">${ic("dl")} PowerPoint deck (.pptx)</button>
+          <button class="btn" type="button" id="xHtml">${ic("dl")} Printable pack (.html → PDF)</button>
+          <button class="btn" type="button" id="xCsv">${ic("dl")} Variance data (.csv)</button>
+          <button class="btn ghost" type="button" id="xPrint" hidden>Print or save as PDF</button>
+        </div>
+        <p class="muted" style="font-size:11.5px;margin:10px 0 0" id="xNote">Files are generated in your browser from the same data as the screen.</p>
+      </div>
+    </div>
+    <div>
+      <div class="section-h" style="margin-top:0"><h2 id="pvTitle"></h2><p id="pvSub"></p></div>
+      <div class="preview" id="preview"></div>
+    </div>
+  </div>`;
+  const paint=()=>{
+    document.querySelectorAll("#pType button").forEach(b=>b.classList.toggle("on",b.dataset.v===PACK.type));
+    document.querySelectorAll("#pAud button").forEach(b=>b.classList.toggle("on",b.dataset.v===PACK.aud));
+    SECTIONS.forEach(s=>$("ps-"+s.k).checked=PACK.sel.has(s.k));
+    const pages=packPages(); $("preview").innerHTML=pages.join("");
+    $("pvTitle").textContent=`${packMeta().title} preview`; $("pvSub").textContent=`${pages.length} pages · ${PACK.aud==="Plant"?"Plant leadership":PACK.aud} edition`;
+  };
+  document.querySelectorAll("#pType button").forEach(b=>b.onclick=()=>{PACK.type=b.dataset.v;paint();});
+  document.querySelectorAll("#pAud button").forEach(b=>b.onclick=()=>{PACK.aud=b.dataset.v;PACK.sel=new Set(AUD[PACK.aud]);paint();});
+  SECTIONS.forEach(s=>$("ps-"+s.k).onchange=e=>{e.target.checked?PACK.sel.add(s.k):PACK.sel.delete(s.k);paint();});
+  $("pAI").onchange=e=>{PACK.ai=e.target.checked;paint();};
+  $("xPptx").onclick=exportPPTX; $("xHtml").onclick=exportHTML; $("xCsv").onclick=exportCSV;
+  if(!window.claude){ $("xPrint").hidden=false; $("xPrint").onclick=()=>window.print(); }
+  paint();
+};
+
+async function saveFile(name,data){
+  if(DL){
+    try{ await DL.save({filename:name,data}); toast("Saved "+name); return; }
+    catch(e){ if(e&&e.code==="declined"){toast("Download cancelled");return;} if(e&&e.code==="rate_limited"){toast("A save is already open. Try again in a moment.");return;} }
+  }
+  try{
+    const blob=data instanceof Blob?data:new Blob([data],{type:"application/octet-stream"});
+    const a=document.createElement("a"); a.href=URL.createObjectURL(blob); a.download=name; document.body.appendChild(a); a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},2000); toast("Downloaded "+name);
+  }catch(e){ toast("This view can't save files. Open the standalone HTML file to export."); }
+}
+function exportCSV(){
+  const rows=[["Section","Line","Period","Actual","Budget","Variance (favourable +)"]];
+  ["M","Y"].forEach(p=>PL[p].rows.forEach(r=>{const f=r[4]==="cost"?r[2]-r[1]:r[1]-r[2]; rows.push(["P&L",r[0],p==="M"?"Nov 2026":"YTD Apr-Nov",r[1],r[2],f.toFixed(1)]);}));
+  ["M","Y"].forEach(p=>BRIDGE[p].steps.forEach(s=>rows.push(["EBITDA bridge",s.l,p==="M"?"Nov 2026":"YTD Apr-Nov","","",s.v])));
+  BRIDGE.M.steps.forEach(s=>{const d=DRILL[s.k]; rows.push(["Driver detail",s.l,"Nov 2026",d.ops.big,d.ext.big,d.f]);});
+  const csv=rows.map(r=>r.map(c=>{c=String(c);return /[",\n]/.test(c)?`"${c.replace(/"/g,'""')}"`:c;}).join(",")).join("\n");
+  saveFile(`Kaveri_${PACK.type}_variance_${PACK.type==="MBR"?"Nov2026":"Q3FY27"}.csv`,"﻿"+csv);
+}
+function exportHTML(){
+  const css=[...document.querySelectorAll("style")].map(s=>s.textContent).join("\n");
+  const doc=`<!doctype html><html><head><meta charset="utf-8"><title>${CO.short} ${packMeta().title} ${packMeta().per}</title><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap"><style>${css}
+body{background:#E3E9F1;padding:24px} .preview{max-height:none;overflow:visible;border:0} @page{size:A4 landscape;margin:8mm}
+@media print{body{background:#fff;padding:0}.preview{padding:0;background:none;gap:0}.page{break-after:page;box-shadow:none;max-width:none;aspect-ratio:auto;height:186mm;font-size:11px}}</style></head>
+<body><div class="preview" style="background:none">${packPages().join("")}</div></body></html>`;
+  saveFile(`Kaveri_${PACK.type}_${PACK.type==="MBR"?"Nov2026":"Q3FY27"}_${PACK.aud}.html`,doc);
+}
+function loadPptx(){
+  return new Promise((res,rej)=>{ if(window.PptxGenJS) return res(window.PptxGenJS);
+    const s=document.createElement("script"); s.src="https://cdnjs.cloudflare.com/ajax/libs/pptxgenjs/3.12.0/pptxgen.bundle.js";
+    s.onload=()=>res(window.PptxGenJS); s.onerror=()=>rej(new Error("load")); document.head.appendChild(s); });
+}
+async function exportPPTX(){
+  const btn=$("xPptx"); const old=btn.innerHTML; btn.disabled=true; btn.textContent="Building deck…";
+  try{
+    const P=await loadPptx(); const p=new P(); p.layout="LAYOUT_WIDE"; const m=packMeta(), q=PACK.type==="QBR";
+    const INK="0D1828",MUT="5E6E84",ACC="0B8577",AI="B8700E",GOOD="16803C",BAD="C2352B",FONT="Calibri";
+    p.defineSlideMaster({title:"K",background:{color:"FFFFFF"},objects:[
+      {rect:{x:0,y:0,w:13.33,h:0.08,fill:{color:ACC}}},
+      {text:{text:`${CO.name} · ${m.short}`,options:{x:0.5,y:0.18,w:8,h:0.3,fontSize:10,color:MUT,fontFace:FONT}}},
+      {text:{text:"Prepared by MIS Agent · Draft v0.9 · Confidential · illustrative data",options:{x:0.5,y:7.05,w:9,h:0.3,fontSize:9,color:"8A99AD",fontFace:FONT}}}],
+      slideNumber:{x:12.4,y:7.05,fontSize:9,color:"8A99AD"}});
+    const title=(s,t)=>s.addText(t,{x:0.5,y:0.5,w:12.3,h:0.7,fontSize:26,bold:true,color:INK,fontFace:FONT});
+    const note=(s,t,y=6.2)=>{ if(PACK.ai) s.addText([{text:"Agent note  ",options:{bold:true,color:AI}},{text:t,options:{color:"2A3A52"}}],{x:0.5,y,w:12.3,h:0.6,fontSize:12,fontFace:FONT,fill:{color:"F3F7FB"},line:{color:"F3F7FB"},margin:8}); };
+    const tbl=(s,rows,opt)=>s.addTable(rows.map((r,i)=>r.map(c=>({text:String(c),options:{bold:i===0,color:i===0?MUT:INK,fontSize:i===0?10:11,fontFace:FONT}}))),Object.assign({x:0.5,y:1.4,w:12.3,border:{type:"solid",color:"E3E9F1",pt:0.75},rowH:0.34},opt||{}));
+    const has=k=>PACK.sel.has(k);
+    let s=p.addSlide(); s.background={color:"0E1A2B"};
+    s.addText(m.title.toUpperCase(),{x:0.8,y:2.2,w:11,h:0.4,fontSize:14,bold:true,color:"5EEAD4",charSpacing:4,fontFace:FONT});
+    s.addText(CO.name,{x:0.8,y:2.7,w:11.5,h:1.1,fontSize:40,bold:true,color:"FFFFFF",fontFace:FONT});
+    s.addText(`${m.per} · Audience: ${PACK.aud==="Plant"?"Plant leadership":PACK.aud}`,{x:0.8,y:3.9,w:11,h:0.5,fontSize:18,color:"B9C8DA",fontFace:FONT});
+    s.addText("Assembled by the MIS Agent from 14 systems · every figure traceable to source",{x:0.8,y:5.6,w:11,h:0.4,fontSize:12,color:"8FA3BB",fontFace:FONT});
+    if(has("exec")){
+      s=p.addSlide({masterName:"K"}); title(s,PACK.aud==="Board"?"Summary for the Board":"Executive summary");
+      const k4=q?[["Revenue",cr(QBR.rev),"+5.5% vs budget"],["EBITDA",cr(QBR.ebitda),"16.5% · −₹5.0 Cr"],["PAT",cr(QBR.pat),"−₹3.2 Cr vs budget"],["Net debt","₹612 Cr","1.18x EBITDA"]]:[["Revenue","₹318.4 Cr","+6.2% vs budget"],["EBITDA","₹51.4 Cr","16.1% · −180 bps"],["PAT","₹26.9 Cr","−6.9% vs budget"],["OEE / OTIF","73.3% / 93.4%","targets 76% / 95%"]];
+      k4.forEach((k,i)=>{const x=0.5+i*3.1; s.addShape(p.ShapeType.rect,{x,y:1.4,w:2.9,h:1.3,fill:{color:"F3F5F9"},line:{color:"E3E9F1"}});
+        s.addText([{text:k[0]+"\n",options:{fontSize:11,color:MUT}},{text:k[1]+"\n",options:{fontSize:24,bold:true,color:INK}},{text:k[2],options:{fontSize:11,color:i===0?GOOD:BAD}}],{x:x+0.1,y:1.45,w:2.7,h:1.2,fontFace:FONT,valign:"top"});});
+      s.addText("What happened",{x:0.5,y:3.0,w:6,h:0.4,fontSize:14,bold:true,color:INK,fontFace:FONT});
+      s.addText((q?["Quarter revenue tracking 5.5% ahead of budget","EBITDA ₹5.0 Cr behind on steel and Hosur","December forecast ₹54.2 Cr","₹7.1 Cr steel escalation billable in Q4"]:["Revenue +6.2% vs budget; volume and mix +₹9.3 Cr","Steel −₹9.8 Cr net; ₹7.1 Cr claimable in Q4","Hosur press failure drove four variances","Cash conversion 55 days on steel pre-buy"]).map(t=>({text:t,options:{bullet:true}})),{x:0.5,y:3.4,w:6,h:2.4,fontSize:13,color:"2A3A52",fontFace:FONT,valign:"top"});
+      s.addText("Decisions needed",{x:6.9,y:3.0,w:6,h:0.4,fontSize:14,bold:true,color:INK,fontFace:FONT});
+      s.addText(["Approve steel escalation claims to 4 OEMs (₹7.1 Cr)","Release Hosur hydraulics PO (₹3.6 Cr)","File Hosur Consent to Operate renewal by 10 Dec","Raise USD hedge ratio to 55%"].map(t=>({text:t,options:{bullet:{type:"number"}}})),{x:6.9,y:3.4,w:6,h:2.4,fontSize:13,color:"2A3A52",fontFace:FONT,valign:"top"});
+      note(s,"The Hosur press is the single root cause behind conversion, power, freight and OTIF variances. Fixing it is worth about ₹1.4 Cr a month.");
+    }
+    if(has("pl")){
+      const B=q?BRIDGE.Y:BRIDGE.M; s=p.addSlide({masterName:"K"}); title(s,q?"EBITDA bridge, year to date":"EBITDA bridge, November: Budget to Actual");
+      const labels=["Budget",...B.steps.map(x=>x.l),"Actual"]; let run=B.start; const base=[],up=[],down=[],tot=[];
+      labels.forEach((l,i)=>{ if(i===0){base.push(0);up.push(0);down.push(0);tot.push(B.start);} else if(i===labels.length-1){base.push(0);up.push(0);down.push(0);tot.push(B.end);} else {const v=B.steps[i-1].v; const lo=Math.min(run,run+v); base.push(+lo.toFixed(1)); up.push(v>0?v:0); down.push(v<0?-v:0); tot.push(0); run+=v;} });
+      s.addChart(p.ChartType.bar,[{name:"base",labels,values:base},{name:"Total",labels,values:tot},{name:"Favourable",labels,values:up},{name:"Adverse",labels,values:down}],
+        {x:0.5,y:1.3,w:12.3,h:4.7,barGrouping:"stacked",chartColors:["FFFFFF","0B8577","16803C","C2352B"],valAxisMinVal:B.axis[0],valAxisMaxVal:B.axis[1],catAxisLabelFontSize:10,valAxisLabelFontSize:10,showLegend:false,catAxisLabelColor:MUT,valAxisLabelColor:MUT,valGridLine:{color:"E3E9F1",size:0.5}});
+      note(s,q?"YTD steel headwind ₹38.4 Cr offset by volume, mix and FX of ₹30.6 Cr.":"Steel −₹9.8 Cr net of indexed recovery and Hosur-linked costs −₹3.7 Cr outweigh volume and mix +₹9.3 Cr.");
+      s=p.addSlide({masterName:"K"}); title(s,"Variance drivers: financial to operational to external");
+      tbl(s,[["Driver","₹ Cr","Operational cause","External cause","Owner"],...B.steps.map(x=>[x.l,sg(x.v),DRILL[x.k].ops.big,DRILL[x.k].ext.big,DRILL[x.k].owner])],{colW:[2,1,3.4,3.2,2.7],rowH:0.4});
+    }
+    if(has("ops")){ s=p.addSlide({masterName:"K"}); title(s,"Operations: plant performance");
+      tbl(s,[["Plant","Prod. MT","Cap. use","OEE","OTIF","PPM","Yield","kWh/t"],...PLANTS.map(x=>[x.n,x.prod.toLocaleString("en-IN"),x.cu+"%",x.oee+"%",x.otif+"%",x.ppm,x.yield+"%",x.kwh])]);
+      s.addChart(p.ChartType.line,Object.entries(OEE_PLANT).map(([k,v])=>({name:k,labels:MONTHS,values:v})),{x:0.5,y:3.4,w:7.5,h:2.7,chartColors:["0B8577","C2352B","3B6FD8","8A5CC2"],valAxisMinVal:60,valAxisMaxVal:82,showLegend:true,legendPos:"r",legendFontSize:10,lineSize:2,catAxisLabelFontSize:10,valAxisLabelFontSize:10});
+      s.addText([{text:"Hosur downtime, 122 h\n",options:{bold:true,color:INK}},...DOWNTIME.map(d=>({text:`${d[0]}: ${d[1]} h`,options:{bullet:true,color:"2A3A52"}}))],{x:8.3,y:3.4,w:4.5,h:2.7,fontSize:11,fontFace:FONT,valign:"top"});
+      note(s,"Press P-4000 hydraulic failure is the root cause; refurbishment 15% vs 35% plan with the PO awaiting COO approval.",6.25);}
+    if(has("wc")){ s=p.addSlide({masterName:"K"}); title(s,"Working capital and cash");
+      tbl(s,[["Metric","Actual","Target","Cash impact","Driver"],...WC.map(w=>[w.k,w.a,w.t,w.imp,w.note])],{w:12.3});
+      tbl(s,[["Cash movement, November","₹ Cr"],...CASH.map(c=>[c[0],fmt(c[1])])],{y:3.6,w:6});
+      note(s,"Deferring 1,800 t of December steel call-offs releases about ₹11 Cr with 0.3% stock-out risk.");}
+    if(has("capex")){ s=p.addSlide({masterName:"K"}); title(s,"Capex portfolio");
+      tbl(s,[["Project","Budget","Committed","Spent","Physical","Plan","Note"],...CAPEX.map(c=>[c.p,c.b,c.c,c.s,c.phy+"%",c.pl+"%",c.note])],{colW:[3.4,1,1.1,0.9,1,0.9,4]});
+      note(s,"Spend ₹306 Cr vs ₹330 Cr plan. The two red projects already cost about ₹2 Cr a month in the P&L.");}
+    if(has("esg")){ s=p.addSlide({masterName:"K"}); title(s,"ESG · BRSR Core");
+      tbl(s,[["Metric","Value","Unit","Target","Comment"],...ESG.map(e=>[e.k,e.v,e.u,e.t,e.d])],{colW:[2.8,1.3,2.4,2.4,3.4]});
+      note(s,"CBAM: 3 EU customers (≈₹76 Cr exports) need embedded-emissions data by January; declarations drafted from meter data.");}
+    if(has("comp")){ s=p.addSlide({masterName:"K"}); title(s,"Compliance");
+      tbl(s,[["Due","Obligation","Law","Owner","Status"],...COMPLY.map(c=>[`${c.d} ${c.m}`,c.t,c.a,c.o,c.st])],{colW:[1,3.6,2.6,1.8,3.3]});}
+    if(has("ext")){ s=p.addSlide({masterName:"K"}); title(s,"External outlook");
+      tbl(s,[["Indicator","Latest","Change","Impact on us"],...SIGNALS.map(x=>[x.k,x.v[x.v.length-1].toLocaleString("en-IN")+" "+x.u,x.chg,x.imp])],{colW:[2.8,1.9,1.9,5.7]});
+      note(s,"December EBITDA base case ₹54.2 Cr. Coking coal leads steel by about six weeks and points to further pressure in Q4.");}
+    if(has("acts")){ s=p.addSlide({masterName:"K"}); title(s,"Actions and decisions");
+      tbl(s,[["#","Action","Impact","Owner","Status"],...ACTIONS.map(a=>[a.id,a.t,a.imp+" "+a.impL,a.owner,ACTION_STATE[a.id]?"Triggered":"For approval"])],{colW:[0.5,6.4,2,2.2,1.2],rowH:0.48,fontSize:10});}
+    if(has("lin")){ s=p.addSlide({masterName:"K"}); title(s,"Appendix: data lineage and controls");
+      tbl(s,[["Source","Records"],...SOURCES.map(x=>[x.n,x.rec.toLocaleString("en-IN")])],{w:5.5,rowH:0.3});
+      s.addText(["Trial balance tie-out: difference ₹0.00","Intercompany: 1 open item, ₹0.38 Cr","Plant MIS vs ERP: 1 exception, routed","2 ESG meters estimated, flagged","9 of 11 owner confirmations received","Read-only connectors; writes only after approval"].map(t=>({text:t,options:{bullet:true}})),{x:6.5,y:1.4,w:6.3,h:3.5,fontSize:13,color:"2A3A52",fontFace:FONT,valign:"top"});}
+    const blob=await p.write({outputType:"blob"});
+    await saveFile(`Kaveri_${PACK.type}_${PACK.type==="MBR"?"Nov2026":"Q3FY27"}_${PACK.aud}.pptx`,blob);
+  }catch(e){ console.error(e); toast("Couldn't build the deck: the PowerPoint library needs an internet connection. HTML and CSV exports work offline."); }
+  finally{ btn.disabled=false; btn.innerHTML=old; }
+}
+
+/* ============================ init ============================ */
+function setTheme(t){
+  const root=document.documentElement;
+  const cur=root.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  const next=t||(cur==="dark"?"light":"dark"); root.dataset.theme=next;
+  try{localStorage.setItem("mis-theme",next);}catch(e){}
+  $("btnTheme").innerHTML=ic(next==="dark"?"sun":"moon");
+}
+function init(){
+  buildNav();
+  try{const t=localStorage.getItem("mis-theme"); if(t) document.documentElement.dataset.theme=t;}catch(e){}
+  const cur=document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light");
+  $("btnTheme").innerHTML=ic(cur==="dark"?"sun":"moon");
+  $("btnTheme").onclick=()=>{setTheme();RENDER[CUR]();};
+  updateRunBtn(); $("btnRun").onclick=()=>{go("workflow");setTimeout(startRun,200);};
+  $("btnExport").innerHTML=ic("dl")+" Export pack"; $("btnExport").onclick=()=>go("builder");
+  $("perM").onclick=()=>{PER="M";$("perM").classList.add("on");$("perY").classList.remove("on");show(CUR);};
+  $("perY").onclick=()=>{PER="Y";$("perY").classList.add("on");$("perM").classList.remove("on");show(CUR);};
+  $("fab").querySelector(".o").innerHTML=ic("spark",'style="color:#04221E"');
+  $("fab").onclick=()=>openAsk();
+  $("askClose").onclick=closeAsk;
+  $("scrim").onclick=()=>{ if($("modal").classList.contains("on")) closeModal(); closeAsk(); };
+  document.addEventListener("keydown",e=>{ if(e.key==="Escape"){ if($("modal").classList.contains("on")) closeModal(); else closeAsk(); }
+    if(e.key==="/"&&!/input|textarea|select/i.test(document.activeElement.tagName)){e.preventDefault();openAsk();} });
+  $("askForm").addEventListener("submit",e=>{e.preventDefault(); const v=$("askInput").value; $("askInput").value=""; ask(v);});
+  $("sugg").innerHTML=SUGG.map(s=>`<button type="button">${s}</button>`).join("");
+  $("sugg").querySelectorAll("button").forEach(b=>b.onclick=()=>ask(b.textContent));
+  $("askBadge").innerHTML=ic("spark")+" Demo";
+  show(location.hash.slice(1)||"overview");
+  if(window.claude&&claude.use){
+    claude.use("sample").then(s=>{ SAMPLE=s; if(s) $("askBadge").innerHTML=ic("spark")+" Live AI"; }).catch(()=>{});
+    claude.use("downloads").then(d=>{ DL=d; }).catch(()=>{});
+  }
+}
+init();
+</script>
+
+</body>
+</html>

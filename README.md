@@ -64,3 +64,24 @@ The page is data-driven where it counts — edit these JS arrays near the bottom
 - `USECASES` — the AI use cases (`{dom, t, d, type}`)
 - `PIPE` — the AI-factory pipeline stages · `GATES` / `GUARDS` — transfer gates & guardrails
 - Everything else is plain HTML sections you can edit directly.
+
+---
+
+# MIS Agent demo — automated MBR / QBR pack (`mis-agent-demo.html`)
+
+A self-contained interactive demo of an AI MIS agent for an Indian manufacturer (illustrative
+company "Kaveri Forge & Components Ltd", sample data, ₹ Crore, FY 2026-27). Open the file in a
+browser; no build step.
+
+| View | What it shows |
+|---|---|
+| Command Centre | Agent-written narrative, 12 KPI tiles, revenue/margin trend, EBITDA bridge, AI insights, pack readiness |
+| Variance Bridge | Budget → Actual EBITDA waterfall (Month / YTD); each driver drills into Financial → Operational → External cause, formula, sources, owner commentary |
+| Financials · Operations · Capex · ESG (BRSR Core) · Compliance | P&L vs budget/LY, segments, working capital, plant heatmap, downtime, capex S-curve, CBAM, GST/MSME 43B(h)/CTO calendar |
+| External Signals | Steel, FX, IEX power, SIAM, coal, IIP mapped to cost drivers + live what-if model for December EBITDA |
+| Agent Workflow | Today (WD+10) vs agent (WD+2), animated run across 14 sources with live log, exceptions, owner confirmations, sub-agents, controls |
+| Insights & Actions | 9 actions with approve-and-trigger flow (SAP PM order, F110 payment run, escalation claims, hedge, TNPCB filing…) and audit log |
+| MBR / QBR Builder | Pack type, audience, sections → live preview → export **.pptx** (PptxGenJS from cdnjs, needs internet), **.html** (print to PDF) and **.csv** |
+| Ask the MIS Agent | Chat drawer (`/` key). Uses live Claude when opened as a claude.ai artifact; canned grounded answers offline |
+
+All data lives in JS constants near the top of the file (`PL`, `BRIDGE`, `DRILL`, `PLANTS`, `CAPEX`, `ESG`, `COMPLY`, `SIGNALS`, `ACTIONS`, `SOURCES`).
