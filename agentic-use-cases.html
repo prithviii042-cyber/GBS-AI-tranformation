@@ -1,0 +1,351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Consumer Agentic Atlas</title>
+<meta name="description" content="Agentic AI use cases for a consumer products (FMCG) enterprise, by domain: what each agent actually does, the data it runs on, its target autonomy level and the value lever." />
+<style>
+:root{
+  --navy:#0f1f38;--navy-2:#152741;--navy-3:#24406a;
+  --gold:#c79a4b;--gold-2:#e0c283;--gold-soft:#d9b878;
+  --paper:#f6f4ef;--paper-2:#eee9dd;--card:#ffffff;--line:#e4dfd3;
+  --muted:#5c6673;--text:#22303f;
+  --l3:#3a7bbf;--l3-bg:#e8f0f9;
+  --l4:#c67b2c;--l4-bg:#fbf0e3;
+  --l5:#2f8f6a;--l5-bg:#e5f3ec;
+  --sans:'Segoe UI',system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  --maxw:1180px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:var(--sans);color:var(--text);background:var(--paper);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+.wrap{max-width:var(--maxw);margin:0 auto;padding:0 16px}
+
+/* HERO */
+.hero{background:radial-gradient(1200px 400px at 80% -10%,#24406a 0%,transparent 60%),var(--navy);color:#fff;padding:44px 0 34px;border-bottom:3px solid var(--gold)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:11.5px;letter-spacing:2.4px;text-transform:uppercase;color:var(--gold-2);font-weight:700;margin-bottom:12px}
+.eyebrow::before{content:"";width:24px;height:2px;background:var(--gold)}
+.hero h1{font-size:clamp(26px,4.6vw,42px);line-height:1.12;font-weight:800;letter-spacing:-.5px;max-width:880px}
+.hero h1 em{font-style:normal;color:var(--gold-2)}
+.hero p.lead{margin-top:14px;max-width:780px;color:#c9d3e0;font-size:15.5px}
+.stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-top:26px;max-width:760px}
+.stat{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px 14px}
+.stat b{display:block;font-size:26px;color:var(--gold-2);line-height:1.1}
+.stat span{font-size:12px;color:#c9d3e0}
+
+/* LEGEND */
+.legend{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:26px 0 8px}
+.lg{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:flex;gap:12px;align-items:flex-start}
+.lg .pill{flex:none}
+.lg h4{font-size:13.5px;margin-bottom:2px}
+.lg p{font-size:12.5px;color:var(--muted)}
+
+.pill{display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;letter-spacing:.4px;border-radius:100px;padding:3px 9px;white-space:nowrap}
+.pill.L3{background:var(--l3-bg);color:var(--l3)}
+.pill.L4{background:var(--l4-bg);color:var(--l4)}
+.pill.L5{background:var(--l5-bg);color:var(--l5)}
+
+/* TOOLBAR */
+.toolbar{position:sticky;top:0;z-index:20;background:rgba(246,244,239,.95);backdrop-filter:blur(10px);border-bottom:1px solid var(--line);padding:12px 0}
+.tb-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.search{flex:1 1 240px;min-width:0;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.search input{border:0;outline:0;background:transparent;font:inherit;font-size:14px;width:100%;color:var(--text)}
+.lvl-filter{display:flex;gap:6px;flex-wrap:wrap}
+.lvl-filter button,.chips button{font:inherit;font-size:12.5px;font-weight:600;border:1px solid var(--line);background:var(--card);color:var(--text);border-radius:100px;padding:6px 12px;cursor:pointer;white-space:nowrap;transition:.15s}
+.lvl-filter button[aria-pressed="true"]{background:var(--navy);color:#fff;border-color:var(--navy)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin-top:10px;padding-bottom:4px;scrollbar-width:thin}
+.chips button[aria-pressed="true"]{background:var(--gold-soft);border-color:var(--gold);color:var(--navy)}
+.chips button .n{opacity:.6;margin-left:4px;font-weight:500}
+.count{font-size:12.5px;color:var(--muted);white-space:nowrap}
+
+/* DOMAIN SECTIONS */
+.domain{padding:30px 0 6px}
+.dom-head{display:flex;gap:14px;align-items:flex-start;margin-bottom:12px}
+.dom-num{flex:none;width:40px;height:40px;border-radius:10px;background:var(--navy);color:var(--gold-2);display:grid;place-items:center;font-weight:800;font-size:15px}
+.dom-head h2{font-size:clamp(19px,2.6vw,24px);line-height:1.2;color:var(--navy)}
+.dom-head p{font-size:14px;color:var(--muted);margin-top:4px;max-width:860px}
+
+.flow{background:var(--navy-2);color:#dfe6ef;border-radius:12px;padding:12px 14px;margin:0 0 14px;font-size:13px}
+.flow b{color:var(--gold-2);font-size:11px;letter-spacing:1.6px;text-transform:uppercase;display:block;margin-bottom:6px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.chain span.node{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.16);border-radius:8px;padding:4px 9px}
+.chain span.arr{color:var(--gold)}
+
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+thead th{background:var(--paper-2);text-align:left;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);padding:11px 14px;border-bottom:1px solid var(--line)}
+tbody td{padding:14px;vertical-align:top;border-bottom:1px solid var(--line);font-size:14px}
+tbody tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:#fbfaf6}
+td.agent{font-weight:700;color:var(--navy);width:22%}
+td.does{width:38%}
+td.data{width:20%;color:var(--muted);font-size:13px}
+td.lvl{width:8%}
+td.value{width:12%;font-size:13px;font-weight:600;color:var(--navy-3)}
+mark{background:#f6e7c3;color:inherit;border-radius:3px;padding:0 1px}
+.empty{display:none;text-align:center;padding:60px 16px;color:var(--muted)}
+
+footer{margin-top:40px;background:var(--navy);color:#9fb0c6;font-size:12.5px;padding:22px 0}
+footer b{color:var(--gold-2)}
+
+/* MOBILE: table → cards */
+@media (max-width:760px){
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .legend{grid-template-columns:1fr}
+  table,thead,tbody,tr,td{display:block;width:100%!important}
+  table{background:transparent;border:0;border-radius:0}
+  thead{display:none}
+  tbody tr{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:10px;padding:12px 14px;position:relative}
+  tbody td{border:0;padding:0}
+  td.agent{font-size:15.5px;padding-right:60px;margin-bottom:6px}
+  td.lvl{position:absolute;top:12px;right:12px;width:auto!important}
+  td.does{margin-bottom:8px}
+  td.data::before,td.value::before{display:block;font-size:10.5px;letter-spacing:1px;text-transform:uppercase;color:var(--muted);font-weight:700;margin-bottom:1px}
+  td.data::before{content:"Runs on"}
+  td.value::before{content:"Value lever"}
+  td.data{margin-bottom:8px}
+}
+@media print{
+  .toolbar{display:none}
+  .hero{background:var(--navy)!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .domain{break-inside:avoid-page}
+  tr{break-inside:avoid}
+}
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <div class="eyebrow">Consumer Products · Agentic AI</div>
+    <h1>Agentic use cases across the <em>consumer products</em> value chain</h1>
+    <p class="lead">For each domain: the agent, what it actually does, the data it runs on, the autonomy level it should reach and the value lever it moves. Several domains also show an example of how agents hand work to each other.</p>
+    <div class="stats" id="stats"></div>
+  </div>
+</header>
+
+<div class="wrap">
+  <div class="legend">
+    <div class="lg"><span class="pill L3">L3</span><div><h4>System-assisted</h4><p>Agent surfaces insights and drafts actions; a human decides and executes.</p></div></div>
+    <div class="lg"><span class="pill L4">L4</span><div><h4>Supervised autonomy</h4><p>Agent initiates and acts within a bounded scope; humans approve or handle exceptions.</p></div></div>
+    <div class="lg"><span class="pill L5">L5</span><div><h4>Governed autonomy</h4><p>For low-risk, high-volume decisions the agent monitors and acts on its own, inside guardrails and with a full audit trail.</p></div></div>
+  </div>
+</div>
+
+<div class="toolbar">
+  <div class="wrap">
+    <div class="tb-row">
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input id="q" type="search" placeholder="Search agents, data, value levers…" aria-label="Search use cases" />
+      </label>
+      <div class="lvl-filter" id="lvl" role="group" aria-label="Filter by autonomy level">
+        <button data-l="all" aria-pressed="true">All levels</button>
+        <button data-l="L3" aria-pressed="false">L3</button>
+        <button data-l="L4" aria-pressed="false">L4</button>
+        <button data-l="L5" aria-pressed="false">L5</button>
+      </div>
+      <span class="count" id="count"></span>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by domain"></div>
+  </div>
+</div>
+
+<main class="wrap" id="main"></main>
+<div class="empty" id="empty">No agents match your filters.</div>
+
+<footer>
+  <div class="wrap">
+    <b>How to read the autonomy level:</b> it is the level an agent should reach once it is stable in production, not where it starts. Every agent goes live at L3, and moves to L4 or L5 only after its accuracy, controls and audit trail are proven.
+  </div>
+</footer>
+
+<script>
+/* ---------- DATA: edit here ----------
+   a: agent name · d: what it actually does · s: data / systems it runs on
+   l: target autonomy (L3 | L4 | L5) · v: value lever                     */
+const DOMAINS = [
+{
+  id:"commercial", short:"Commercial & Sales", t:"Commercial, Sales & Revenue Growth",
+  p:"Where most of the margin is won or lost. Agents work across price, pack, promotion and route-to-market, with the field force as their main users.",
+  flow:["Sales Planning Agent sets the target gap","RGM Agent picks the lever","TPO Agent designs the promo","Field Agent executes in outlets","Promo Compliance Agent verifies","Claims Agent settles"],
+  rows:[
+    {a:"Revenue Growth Management Agent",d:"Continuously analyzes volume, price, mix, promotions, elasticity and competitor moves; recommends pricing and promotion actions by brand, pack and channel.",s:"Secondary sales, Nielsen/retail audit, price elasticity models, competitor scrapes",l:"L3",v:"+1–3 pts gross margin"},
+    {a:"Dynamic Pricing Agent",d:"Monitors inventory, demand, competitor pricing and elasticity; recommends or executes price changes within guardrails (eCommerce, modern trade, institutional).",s:"Price lists, marketplace feeds, stock positions, elasticity curves",l:"L4",v:"Price realisation"},
+    {a:"Trade Promotion Optimization Agent",d:"Evaluates historical promotions, predicts uplift and cannibalisation, proposes promo mechanics and depth, and tracks actual ROI after each event.",s:"TPM system, sell-in/sell-out, promo calendar, baseline forecasts",l:"L4",v:"Trade-spend ROI"},
+    {a:"Sales Planning Agent",d:"Turns annual targets into region, channel, distributor and SKU plans, then flags gaps against plan daily with suggested recovery actions.",s:"AOP, DMS secondary sales, beat plans",l:"L4",v:"Plan attainment"},
+    {a:"Distributor Performance Agent",d:"Monitors distributor sales, inventory, collections, fill rates and scheme payouts; identifies under-performers and recommends corrective actions.",s:"DMS, ERP AR ledger, scheme master",l:"L4",v:"Fill rate, DSO"},
+    {a:"Key Account Agent",d:"Prepares joint business plans, tracks retailer commitments (listings, displays, volumes) and recommends actions for major modern-trade and eCommerce accounts.",s:"Customer JBPs, retailer POS data, contract terms",l:"L3",v:"Account growth"},
+    {a:"Sales Rep Copilot / Field Agent",d:"Creates daily outlet priorities, next-best actions, talking points and suggested orders for each rep, in the local language, on the SFA app.",s:"SFA, outlet history, must-sell SKU lists, schemes",l:"L4",v:"Lines per call, strike rate"},
+    {a:"Promotion Compliance Agent",d:"Checks from shelf photos and retailer data whether negotiated displays, planograms and promotional conditions were actually implemented.",s:"Shelf images (image recognition), planograms, contracts",l:"L5",v:"Paid-for-but-missing displays recovered"},
+    {a:"Outlet Expansion Agent",d:"Spots white-space outlets and villages from census, geo and competitor-presence data and builds new-outlet onboarding lists for distributors.",s:"Geo/census data, outlet universe, distributor coverage",l:"L3",v:"Numeric distribution"},
+  ]
+},
+{
+  id:"supply", short:"Supply Chain", t:"Demand, Supply Chain & Inventory",
+  p:"One of the strongest areas for genuine multi-agent orchestration: forecasting, supply, production and logistics agents negotiate trade-offs that today sit in separate S&OP meetings.",
+  flow:["Demand Sensing Agent flags a spike","Inventory Agent checks cover","Supply Planning Agent re-plans","Production Scheduling Agent re-sequences","Logistics Agent books loads"],
+  rows:[
+    {a:"Demand Sensing Agent",d:"Combines secondary sales, weather, festivals, promotions and search/eCommerce signals to update the short-term forecast daily by SKU and location.",s:"DMS, POS, weather, holiday calendar, marketplace data",l:"L5",v:"Forecast accuracy +10–20%"},
+    {a:"Demand Planning Agent",d:"Builds the statistical baseline, overlays promotion and launch events, and writes the consensus forecast pack with the reasons behind each change.",s:"APS/IBP, sales history, promo calendar",l:"L4",v:"Planner productivity"},
+    {a:"Inventory Optimization Agent",d:"Sets safety stock and reorder points by SKU and node, flags excess, ageing and near-expiry stock and proposes liquidation or transfers.",s:"ERP stock, shelf-life master, service targets",l:"L4",v:"Working capital, expiry write-offs"},
+    {a:"Supply Planning Agent",d:"Balances demand against plant capacity, co-packer capacity and materials; proposes the supply plan and escalates constraints with options.",s:"APS, capacity models, BOMs, co-packer contracts",l:"L4",v:"Service level"},
+    {a:"Replenishment Agent",d:"Generates distributor and depot replenishment orders automatically from consumption and stock norms, routing only exceptions to planners.",s:"DMS stock, depot stock, norms",l:"L5",v:"Out-of-stocks, touchless orders"},
+    {a:"Control Tower Agent",d:"Watches orders, shipments and stock end to end; predicts service failures and triggers the right agent or person to fix them.",s:"ERP, WMS, TMS, carrier tracking",l:"L4",v:"OTIF"},
+    {a:"Logistics & Load Optimization Agent",d:"Builds loads and routes, picks carriers on cost and reliability, and re-plans when trucks are delayed.",s:"TMS, freight rates, GPS tracking",l:"L4",v:"Freight cost per case"},
+    {a:"Warehouse Agent",d:"Plans slotting, pick waves and labour by shift; flags put-away and dispatch bottlenecks before they hit cut-off.",s:"WMS, order profile, labour roster",l:"L4",v:"Cost per case, dispatch on time"},
+  ]
+},
+{
+  id:"mfg", short:"Manufacturing", t:"Manufacturing, Quality & Maintenance",
+  p:"Agents sit next to the line: they read sensor and quality data, act on simple deviations and hand complex ones to engineers with the analysis done.",
+  flow:["Predictive Maintenance Agent predicts failure","Production Scheduling Agent finds a window","Maintenance Agent raises the work order"],
+  rows:[
+    {a:"Production Scheduling Agent",d:"Sequences batches across lines to cut changeovers and meet dispatch dates; re-plans on breakdowns or material shortages.",s:"MES, APS, changeover matrix",l:"L4",v:"OEE, changeover time"},
+    {a:"Predictive Maintenance Agent",d:"Reads vibration, temperature and current data to predict equipment failures and raises maintenance work orders ahead of breakdown.",s:"IoT/SCADA, CMMS history",l:"L4",v:"Unplanned downtime"},
+    {a:"Quality Inspection Agent",d:"Uses vision and in-line sensors to detect fill, seal, label and print defects and rejects or holds product automatically.",s:"Line cameras, checkweighers, QMS",l:"L5",v:"First-pass yield"},
+    {a:"Batch Release Agent",d:"Assembles lab results, process parameters and deviations into the batch record and recommends release or hold to QA.",s:"LIMS, MES, QMS",l:"L3",v:"Release cycle time"},
+    {a:"Energy & Utilities Agent",d:"Tunes boilers, compressors and chillers to production load and tariffs, and flags abnormal consumption.",s:"Energy meters, BMS, tariffs",l:"L4",v:"Energy per tonne"},
+    {a:"Root Cause Agent",d:"Investigates quality complaints and deviations across batch, material lot and machine data and drafts the CAPA.",s:"QMS, complaints, MES genealogy",l:"L3",v:"Repeat deviations"},
+  ]
+},
+{
+  id:"procurement", short:"Procurement", t:"Procurement & Sourcing",
+  p:"Commodity-heavy categories (edible oils, sugar, packaging, PET) make procurement agents a direct lever on COGS.",
+  flow:["Commodity Agent sees a price dip","Sourcing Agent runs a quick RFQ","Contract Agent checks terms","P2P Agent raises the PO"],
+  rows:[
+    {a:"Commodity Intelligence Agent",d:"Tracks commodity prices, crop and weather reports and currency; recommends when and how much to buy or hedge.",s:"Commodity exchanges, market reports, consumption plan",l:"L3",v:"Material cost variance"},
+    {a:"Strategic Sourcing Agent",d:"Builds RFQs, shortlists suppliers, runs bid analysis and drafts negotiation briefs for buyers.",s:"Spend cube, supplier master, past bids",l:"L3",v:"Savings on addressable spend"},
+    {a:"Tail-Spend Buying Agent",d:"Handles low-value, catalogue and repeat purchases end to end: quotes, comparison, PO and confirmation.",s:"Catalogues, P2P system, approved vendors",l:"L5",v:"Touchless POs"},
+    {a:"Supplier Risk Agent",d:"Watches supplier financial health, news, delivery and quality performance and flags risks with alternative sources.",s:"Supplier scorecards, credit data, news",l:"L4",v:"Supply disruptions avoided"},
+    {a:"Contract Compliance Agent",d:"Reads contracts and checks invoices and POs against agreed prices, rebates and terms; raises recovery claims.",s:"Contract repository, invoices, POs",l:"L4",v:"Leakage recovered"},
+  ]
+},
+{
+  id:"marketing", short:"Marketing", t:"Marketing, Brand & Consumer",
+  p:"Agents speed up the content and media loop and give brand teams a live read of consumers instead of quarterly reports.",
+  flow:["Consumer Insights Agent finds a trend","Content Agent produces variants","Media Agent shifts budget","Brand Health Agent reads the response"],
+  rows:[
+    {a:"Consumer Insights Agent",d:"Mines reviews, social, search and survey data to surface emerging needs, complaints and competitor claims by brand.",s:"Ratings & reviews, social listening, search trends",l:"L3",v:"Speed to insight"},
+    {a:"Content Generation Agent",d:"Produces on-brand copy, images and regional-language variants for ads, packs and listings, routed through brand and legal review.",s:"Brand guidelines, asset library, claims register",l:"L4",v:"Content cost and cycle time"},
+    {a:"Media Mix & Budget Agent",d:"Reallocates digital spend across platforms and audiences daily based on incremental return, within approved budgets.",s:"Ad platforms, MMM outputs, sales data",l:"L4",v:"Marketing ROI"},
+    {a:"Brand Health Agent",d:"Tracks awareness, consideration, share of voice and sentiment and explains movements against campaigns and competition.",s:"Brand tracker, social, share data",l:"L3",v:"Brand equity"},
+    {a:"Personalization / D2C Agent",d:"Builds segments and triggers personalised offers and journeys for D2C and loyalty consumers.",s:"CDP, D2C orders, loyalty",l:"L5",v:"Repeat rate, CLV"},
+    {a:"Claims & Regulatory Copy Agent",d:"Checks pack and ad copy against FSSAI/ASCI rules and substantiation files before release.",s:"Claims register, regulations, label artwork",l:"L3",v:"Compliance risk"},
+  ]
+},
+{
+  id:"digital", short:"eCom & Q-Com", t:"eCommerce & Quick Commerce",
+  p:"The fastest-moving channel, with data that is already digital, so agents can act end to end with little friction.",
+  flow:["Digital Shelf Agent spots a lost Buy Box","Pricing Agent responds","Retail Media Agent bids","Availability Agent checks dark-store stock"],
+  rows:[
+    {a:"Digital Shelf Agent",d:"Monitors listings, content, ratings, search rank and availability across marketplaces and quick-commerce apps; fixes content issues automatically.",s:"Marketplace scrapes and APIs, content library",l:"L5",v:"Search rank, conversion"},
+    {a:"Retail Media Agent",d:"Manages keyword bids and sponsored-product budgets by city and time of day against ROAS targets.",s:"Retail media APIs, sales by pincode",l:"L4",v:"ROAS"},
+    {a:"Dark-Store Availability Agent",d:"Predicts stock-outs at quick-commerce dark stores and pushes replenishment with the platform and distributor.",s:"Platform inventory feeds, sales velocity",l:"L4",v:"On-shelf availability"},
+    {a:"Marketplace Reconciliation Agent",d:"Matches platform settlements to orders, returns, fees and promotions and raises disputes for short payments.",s:"Settlement reports, ERP, promo funding",l:"L5",v:"Revenue leakage"},
+  ]
+},
+{
+  id:"finance", short:"Finance & GBS", t:"Finance & Shared Services (GBS)",
+  p:"High-volume, rule-based work with clear controls: the natural home for agents that move to L5 first.",
+  flow:["Claims Agent validates a deduction","Cash Application Agent matches it","Collections Agent follows up","Close Agent books accruals"],
+  rows:[
+    {a:"Trade Claims & Deductions Agent",d:"Reads distributor and retailer claims, validates them against schemes, proofs and contracts, and settles or rejects with reasons.",s:"Claims portal, scheme master, DMS, contracts",l:"L5",v:"Claim TAT, invalid claims blocked"},
+    {a:"Cash Application Agent",d:"Matches incoming payments to invoices from bank statements and remittance emails, including partial and bundled payments.",s:"Bank feeds, remittances, AR ledger",l:"L5",v:"Auto-match rate"},
+    {a:"Collections Agent",d:"Prioritises overdue accounts, sends tailored reminders and drafts the collector's call notes and payment plans.",s:"AR ageing, credit limits, customer history",l:"L4",v:"DSO"},
+    {a:"Credit Risk Agent",d:"Reviews distributor credit limits using payment behaviour and sales trends and recommends changes or holds.",s:"AR, DMS, external credit data",l:"L3",v:"Bad-debt write-offs"},
+    {a:"Invoice Processing (AP) Agent",d:"Reads supplier invoices, does 2/3-way matching, resolves simple mismatches and posts them for payment.",s:"AP inbox, POs, GRNs, ERP",l:"L5",v:"Touchless invoices"},
+    {a:"Record-to-Report Close Agent",d:"Runs reconciliations, proposes accruals and journal entries, and explains variances for the monthly close.",s:"GL, sub-ledgers, close checklist",l:"L4",v:"Close days"},
+    {a:"FP&A Insight Agent",d:"Builds rolling forecasts and explains the gap to budget by price, volume, mix and cost, in plain language for business reviews.",s:"ERP actuals, AOP, driver models",l:"L3",v:"Forecast cycle time"},
+    {a:"Tax & GST Compliance Agent",d:"Reconciles GST returns with purchase and sales registers, flags mismatches and tracks input-credit at risk.",s:"GSTN data, ERP registers",l:"L4",v:"Input credit protected"},
+  ]
+},
+{
+  id:"people", short:"People & HR", t:"People & HR",
+  p:"Large frontline and field workforces make HR agents mainly about hiring speed, onboarding and answering employee questions.",
+  flow:["Hiring Agent screens","Onboarding Agent sets up the joiner","Learning Agent assigns training"],
+  rows:[
+    {a:"Frontline Hiring Agent",d:"Screens and shortlists candidates for sales, plant and warehouse roles, schedules interviews and answers candidate questions on WhatsApp.",s:"ATS, job requisitions, assessments",l:"L4",v:"Time to hire"},
+    {a:"Employee Helpdesk Agent",d:"Answers policy, payroll and leave questions and completes simple HR requests directly in the HR system.",s:"HR policies, HRMS",l:"L5",v:"Tickets deflected"},
+    {a:"Field Force Coaching Agent",d:"Analyses each rep's performance and gives personalised coaching and micro-learning.",s:"SFA, LMS, performance data",l:"L3",v:"Rep productivity"},
+    {a:"Workforce Planning Agent",d:"Forecasts headcount and skills needs from the business plan and flags attrition risk by team.",s:"HRMS, AOP, attrition history",l:"L3",v:"Attrition, cost per FTE"},
+  ]
+},
+{
+  id:"innovation", short:"R&D & ESG", t:"R&D, Innovation & Sustainability",
+  p:"Agents shorten the idea-to-shelf cycle and take on the data-heavy ESG reporting work.",
+  flow:["Innovation Agent spots a white space","Formulation Agent proposes recipes","Regulatory Agent checks labels","Launch Agent tracks the rollout"],
+  rows:[
+    {a:"Innovation Scouting Agent",d:"Scans trends, competitor launches and patents to propose new product concepts with sizing.",s:"Launch databases, trends, patents",l:"L3",v:"Innovation hit rate"},
+    {a:"Formulation Agent",d:"Suggests recipe and pack alternatives to hit cost, taste, nutrition or regulatory targets, and plans trials.",s:"Recipe/PLM, ingredient costs, nutrition data",l:"L3",v:"Cost per unit, time to market"},
+    {a:"Label & Artwork Agent",d:"Generates and checks label content (ingredients, allergens, nutrition, legal text) against the recipe and regulations.",s:"PLM, regulations, artwork system",l:"L4",v:"Artwork errors and recalls"},
+    {a:"ESG & Sustainability Reporting Agent",d:"Collects energy, water, waste and plastic (EPR) data across sites and drafts BRSR and EPR filings.",s:"Plant meters, EPR portal, ERP",l:"L4",v:"Reporting effort, EPR compliance"},
+  ]
+},
+{
+  id:"care", short:"Customer Service", t:"Consumer & Customer Service",
+  p:"Agents handle most contacts directly and pass to people only for sensitive cases, while feeding complaints back to quality and marketing.",
+  flow:["Consumer Care Agent logs a complaint","Root Cause Agent links it to a batch","Quality team acts"],
+  rows:[
+    {a:"Consumer Care Agent",d:"Handles consumer queries and complaints across WhatsApp, voice and email in multiple Indian languages, resolving common cases end to end.",s:"CRM, product master, batch data",l:"L5",v:"Cost per contact, CSAT"},
+    {a:"Distributor & Retailer Service Agent",d:"Answers order status, scheme, claim and invoice questions for trade partners and raises service tickets.",s:"DMS, ERP, scheme master",l:"L5",v:"Partner satisfaction"},
+    {a:"Order Management Agent",d:"Captures orders from email, PDF and WhatsApp, validates price and credit, and creates them in ERP.",s:"Order inbox, ERP, credit limits",l:"L5",v:"Order entry effort"},
+  ]
+},
+];
+
+/* ---------- RENDER ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>s.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const state={q:"",lvl:"all",dom:"all"};
+const total=DOMAINS.reduce((n,d)=>n+d.rows.length,0);
+const byLvl=l=>DOMAINS.reduce((n,d)=>n+d.rows.filter(r=>r.l===l).length,0);
+
+$("#stats").innerHTML=[
+  [DOMAINS.length,"Domains"],[total,"Agents"],[byLvl("L4"),"Supervised (L4)"],[byLvl("L5"),"Governed autonomy (L5)"]
+].map(([n,t])=>`<div class="stat"><b>${n}</b><span>${t}</span></div>`).join("");
+
+const chips=$("#chips");
+chips.innerHTML=`<button data-d="all" aria-pressed="true">All domains</button>`+
+  DOMAINS.map(d=>`<button data-d="${d.id}" aria-pressed="false">${esc(d.short)}<span class="n">${d.rows.length}</span></button>`).join("");
+
+function hl(text){
+  const t=esc(text); if(!state.q) return t;
+  const re=new RegExp("("+state.q.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+")","ig");
+  return t.replace(re,"<mark>$1</mark>");
+}
+function match(r){
+  if(state.lvl!=="all"&&r.l!==state.lvl) return false;
+  if(!state.q) return true;
+  return (r.a+" "+r.d+" "+r.s+" "+r.v).toLowerCase().includes(state.q.toLowerCase());
+}
+function render(){
+  let shown=0,html="";
+  DOMAINS.forEach((d,i)=>{
+    if(state.dom!=="all"&&state.dom!==d.id) return;
+    const rows=d.rows.filter(match); if(!rows.length) return;
+    shown+=rows.length;
+    const filtered=state.q||state.lvl!=="all";
+    html+=`<section class="domain" id="${d.id}">
+      <div class="dom-head"><div class="dom-num">${String(i+1).padStart(2,"0")}</div>
+        <div><h2>${esc(d.t)}</h2><p>${esc(d.p)}</p></div></div>
+      ${d.flow&&!filtered?`<div class="flow"><b>Example multi-agent flow</b><div class="chain">${d.flow.map(f=>`<span class="node">${esc(f)}</span>`).join('<span class="arr">→</span>')}</div></div>`:""}
+      <table><thead><tr><th>Agentic use case</th><th>What the agent actually does</th><th>Runs on</th><th>Target</th><th>Value lever</th></tr></thead><tbody>
+      ${rows.map(r=>`<tr><td class="agent">${hl(r.a)}</td><td class="does">${hl(r.d)}</td><td class="data">${hl(r.s)}</td><td class="lvl"><span class="pill ${r.l}">${r.l}</span></td><td class="value">${hl(r.v)}</td></tr>`).join("")}
+      </tbody></table></section>`;
+  });
+  $("#main").innerHTML=html;
+  $("#empty").style.display=shown?"none":"block";
+  $("#count").textContent=`${shown} of ${total} agents`;
+}
+
+$("#q").addEventListener("input",e=>{state.q=e.target.value.trim();render();});
+$("#lvl").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  state.lvl=b.dataset.l;$("#lvl").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
+chips.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;
+  state.dom=b.dataset.d;chips.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();
+  window.scrollTo({top:document.querySelector(".toolbar").offsetTop,behavior:"smooth"});});
+render();
+</script>
+</body>
+</html>

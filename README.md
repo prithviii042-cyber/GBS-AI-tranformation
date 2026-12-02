@@ -64,3 +64,11 @@ The page is data-driven where it counts — edit these JS arrays near the bottom
 - `USECASES` — the AI use cases (`{dom, t, d, type}`)
 - `PIPE` — the AI-factory pipeline stages · `GATES` / `GUARDS` — transfer gates & guardrails
 - Everything else is plain HTML sections you can edit directly.
+
+## Agentic use-case atlas (consumer products)
+
+**`agentic-use-cases.html`** is a standalone page with 57 agentic AI use cases across 10
+consumer/FMCG domains. Each agent has what it actually does, the data it runs on, its
+target autonomy level (L3–L5 on the agency ladder) and its value lever. You can search
+the page and filter it by domain or level, and it works on phones. To edit the content,
+change the `DOMAINS` array near the bottom of the file.
