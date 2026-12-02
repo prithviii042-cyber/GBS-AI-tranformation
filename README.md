@@ -72,3 +72,19 @@ consumer/FMCG domains. Each agent has what it actually does, the data it runs on
 target autonomy level (L3–L5 on the agency ladder) and its value lever. You can search
 the page and filter it by domain or level, and it works on phones. To edit the content,
 change the `DOMAINS` array near the bottom of the file.
+
+## Live agent demos (for client sessions)
+
+**`agent-demos.html`** has five working agent demos that run on sample consumer-products data, entirely offline:
+
+| Demo | What the client sees |
+|---|---|
+| Demand-to-Supply Response (multi-agent) | Six agents pass work along: a heatwave, festival or competitor stock-out leads to a new forecast, shortage check, supply plan, plant re-schedule and truck bookings |
+| Trade Promotion Optimization | The agent tests about 70 alternative promo plans, plots a profit curve, checks guardrails, then the approver accepts or overrides it |
+| Trade Claims & Deductions (GBS) | 16 claims validated live (duplicates, outside scheme window, overclaims, reused photos); high-value ones go to a person |
+| Sales Rep Copilot | Ranked beat, suggested orders and talking points in English or Hindi, shown on a phone screen |
+| Promotion Compliance (vision) | Shelf photos scanned for products, banner and price tag; payouts held and fix tasks assigned |
+
+Each demo shows plan → tool calls → reasoning → guardrails → human approval → action → audit trail, with a
+narration bar and presenter notes. Use the speed toggle (Normal / Fast / Instant) to fit the time slot.
+Results are recalculated from the scenario inputs, so changing them changes the outcome.
