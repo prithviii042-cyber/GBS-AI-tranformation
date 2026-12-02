@@ -75,16 +75,16 @@ change the `DOMAINS` array near the bottom of the file.
 
 ## Live agent demos (for client sessions)
 
-**`agent-demos.html`** has five working agent demos that run on sample consumer-products data, entirely offline:
+**`agent-demos.html`** has six working agent demos set in an Indian consumer-products company. They run on sample data, entirely offline. Market facts are real and linked to their sources.
 
-| Demo | What the client sees |
+| Demo | What the agent does on screen |
 |---|---|
-| Demand-to-Supply Response (multi-agent) | Six agents pass work along: a heatwave, festival or competitor stock-out leads to a new forecast, shortage check, supply plan, plant re-schedule and truck bookings |
-| Trade Promotion Optimization | The agent tests about 70 alternative promo plans, plots a profit curve, checks guardrails, then the approver accepts or overrides it |
-| Trade Claims & Deductions (GBS) | 16 claims validated live (duplicates, outside scheme window, overclaims, reused photos); high-value ones go to a person |
-| Sales Rep Copilot | Ranked beat, suggested orders and talking points in English or Hindi, shown on a phone screen |
-| Promotion Compliance (vision) | Shelf photos scanned for products, banner and price tag; payouts held and fix tasks assigned |
+| Demand-to-Supply Response (6 agents) | Classifies an IMD heatwave, Navratri surge or competitor stock-out; re-forecasts and finds shortages; releases production orders; generates e-way bills and stock-transfer invoices; books trucks; messages plant, carriers and ASMs in Hindi |
+| Distributor Claims & Deductions (GBS) | Validates 16 claims (duplicate, back-dated, overclaim, reused photos); applies the GST route; posts credit notes; replies to distributors in Hindi |
+| Collections & Cash Application (GBS) | Sends WhatsApp and email reminders; matches UPI, RTGS and NEFT receipts via virtual accounts; opens deduction cases; nets approved claims; releases or places credit holds |
+| Trade Promotion Optimization | Tests about 100 plans (price-off, combo, bonus pack); sets up TPM, finance accrual and the channel circular |
+| Sales Rep Copilot | Ranks the kirana beat; suggests orders and Hindi talking points; sends WhatsApp orders, a UPI payment request and the van-loading indent |
+| Promotion Compliance (vision) | Image recognition on shelf photos; merchandiser fixes in Hindi; evidence pack sent to the chain; payout held |
 
-Each demo shows plan → tool calls → reasoning → guardrails → human approval → action → audit trail, with a
-narration bar and presenter notes. Use the speed toggle (Normal / Fast / Instant) to fit the time slot.
-Results are recalculated from the scenario inputs, so changing them changes the outcome.
+Each demo shows plan → tool calls → reasoning → guardrails → human approval → actions → audit trail. It also has a narration bar,
+presenter notes and an "In the real world" panel with sources. Use the speed toggle (Normal / Fast / Instant) to fit the time slot.
