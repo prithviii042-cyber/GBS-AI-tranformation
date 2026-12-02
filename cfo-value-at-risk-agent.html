@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Rupees at Risk Agent</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Inter+Tight:wght@600;700;800&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: one long control-room scroll. Summary band -> where it leaks (matrix) -> operational savings -> KPI translation -> agent loop -> insight cards -> value ledger.
+   Single deliberate dark look, matched to the MBE CFO deck (ink + signal yellow). */
+:root{
+  color-scheme: dark;
+  --ink:#0b0d12; --panel:#12151c; --panel-2:#181c25; --line:#262b37; --line-2:#323846;
+  --fg:#eef0f4; --muted:#a2a9b6; --dim:#6f7684;
+  --y:#ffe600; --y-ink:#1a1700; --y-soft:rgba(255,230,0,.12); --y-line:rgba(255,230,0,.35);
+  --crit:#ff6b5b; --warn:#ffb547; --good:#3ecf8e; --info:#7cb7ff;
+  --display:"Inter Tight","Inter","Segoe UI",system-ui,sans-serif;
+  --body:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;
+  --mono:"IBM Plex Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --maxw:1240px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ink);color:var(--fg);font-family:var(--body);font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased;
+  background-image:radial-gradient(1200px 500px at 85% -10%,rgba(255,230,0,.07),transparent 60%),radial-gradient(900px 600px at -10% 30%,rgba(124,183,255,.05),transparent 60%);}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--y);outline-offset:2px}
+.num{font-variant-numeric:tabular-nums}
+.wrap{max-width:var(--maxw);margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* Top bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:rgba(11,13,18,.92);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:21;background:var(--ink)}
+.bar-in{display:flex;flex-wrap:wrap;align-items:center;gap:12px 20px;padding-block:12px}
+.brand{display:flex;align-items:center;gap:10px;font-family:var(--display);font-weight:800;letter-spacing:.2px;font-size:16px}
+.brand i{width:10px;height:22px;background:var(--y);display:inline-block}
+.brand small{display:block;font-family:var(--body);font-weight:500;font-size:11px;color:var(--muted);letter-spacing:1.6px;text-transform:uppercase}
+.controls{margin-left:auto;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.seg{display:flex;flex-wrap:wrap;gap:4px;background:var(--panel);border:1px solid var(--line);padding:4px;border-radius:10px}
+.seg button{border:0;background:transparent;padding:6px 11px;border-radius:7px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer}
+.seg button[aria-pressed="true"]{background:var(--y);color:var(--y-ink)}
+.seg button:hover:not([aria-pressed="true"]){color:var(--fg);background:var(--panel-2)}
+.rev{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--muted)}
+.rev input{width:160px;accent-color:var(--y)}
+.rev b{color:var(--fg);min-width:94px;display:inline-block}
+
+/* Typography */
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:2.4px;text-transform:uppercase;color:var(--y);display:flex;align-items:center;gap:10px;margin:0 0 10px}
+.eyebrow::before{content:"";width:4px;height:16px;background:var(--y)}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance;letter-spacing:-.01em}
+h1{font-size:clamp(30px,4.4vw,52px);line-height:1.04;font-weight:800}
+h1 em{font-style:normal;color:var(--y)}
+h2{font-size:clamp(22px,2.6vw,32px);line-height:1.15;font-weight:700}
+h3{font-size:17px;font-weight:700}
+.lede{color:var(--muted);max-width:68ch;margin:12px 0 0;font-size:16px}
+section{padding-block:56px;border-top:1px solid var(--line)}
+section:first-of-type{border-top:0}
+.sec-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:26px}
+.sec-head > div{min-width:0;max-width:760px}
+.note{font-size:12.5px;color:var(--dim)}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:700;letter-spacing:.8px;text-transform:uppercase;padding:3px 8px;border-radius:5px;border:1px solid var(--line-2);color:var(--muted);white-space:nowrap}
+.chip.new{border-color:var(--y-line);color:var(--y);background:var(--y-soft)}
+
+/* Hero */
+.hero{padding-block:44px 40px}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:28px;align-items:start}
+.var-card{margin-top:26px;background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--y);padding:22px 22px 18px}
+.var-top{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 14px}
+.var-big{font-family:var(--display);font-weight:800;font-size:clamp(40px,6vw,64px);line-height:1}
+.var-band{font-size:20px;color:var(--muted)}
+.var-meta{font-size:11.5px;letter-spacing:1.4px;text-transform:uppercase;color:var(--dim);margin-top:8px}
+.split{margin-top:18px;display:flex;height:14px;border-radius:3px;overflow:hidden;background:var(--panel-2)}
+.split span{display:block;height:100%;transition:width .5s ease}
+.legend{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:13px;color:var(--muted)}
+.legend b{color:var(--fg)}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.kpi{background:var(--panel);padding:16px 16px 14px;min-width:0}
+.kpi .l{font-size:11.5px;letter-spacing:1.3px;text-transform:uppercase;color:var(--muted);font-weight:600}
+.kpi .v{font-family:var(--display);font-size:28px;font-weight:800;margin-top:6px;line-height:1.1}
+.kpi .s{font-size:12.5px;color:var(--dim);margin-top:4px}
+.kpi.hl .v{color:var(--y)}
+.brief{margin-top:16px;background:var(--panel);border:1px solid var(--line);padding:16px 18px}
+.brief h3{font-size:13px;letter-spacing:1.6px;text-transform:uppercase;color:var(--y);font-family:var(--body);font-weight:700;display:flex;justify-content:space-between;gap:10px}
+.brief h3 span{color:var(--dim);letter-spacing:.5px;text-transform:none;font-weight:500}
+.brief p{margin:10px 0 0;color:var(--fg);font-size:14.5px}
+.brief ol{margin:8px 0 0;padding-left:20px;color:var(--muted);font-size:14px}
+.brief ol li{margin:4px 0}
+.brief ol b{color:var(--fg)}
+
+/* Matrix */
+.mx-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:26px;align-items:start}
+.mx-scroll{overflow-x:auto;min-width:0}
+table.mx{border-collapse:separate;border-spacing:5px;width:100%;min-width:660px}
+.mx th{font-size:12.5px;font-weight:700;color:var(--fg);text-align:center;vertical-align:bottom;padding:4px 2px;line-height:1.25}
+.mx th small{display:block;font-weight:500;color:var(--dim);font-size:11px;margin-top:2px}
+.mx th.rowh{text-align:left;vertical-align:middle;padding:8px 10px;background:var(--panel);border-left:3px solid var(--line-2);min-width:150px}
+.mx th.rowh.ops{border-left-color:var(--y)}
+.mx th.rowh small{margin-top:3px}
+.mx td{padding:0}
+.cell{width:100%;height:58px;border:1px solid transparent;border-radius:3px;cursor:pointer;font-family:var(--display);font-size:18px;font-weight:700;transition:transform .15s,border-color .15s}
+.cell:hover{transform:translateY(-1px);border-color:var(--y-line)}
+.cell[aria-pressed="true"]{border-color:var(--y);box-shadow:0 0 0 2px var(--y) inset}
+.cell.tot{background:transparent;border:1px solid var(--y-line);color:var(--fg)}
+.cell.grand{background:var(--y);color:var(--y-ink);font-size:20px}
+.cell.grand small{display:block;font-size:10px;letter-spacing:1px;font-family:var(--body)}
+.cell.zero{color:var(--dim);font-weight:500}
+.mx .newcol{color:var(--y)}
+.drivers{background:var(--panel);border:1px solid var(--line);padding:18px}
+.drivers h3{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.drivers h3 button{background:none;border:0;color:var(--muted);font-size:12px;cursor:pointer;text-decoration:underline}
+.drv{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.drv:last-child{border-bottom:0}
+.drv .n{font-size:13.5px;min-width:0}
+.drv .n small{display:block;color:var(--dim);font-size:11.5px}
+.drv .v{font-weight:700;font-size:14px;text-align:right}
+.drv .b{grid-column:1 / -1;height:4px;background:var(--panel-2);border-radius:2px;overflow:hidden}
+.drv .b span{display:block;height:100%;background:var(--y)}
+
+/* Ops */
+.ops-grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:26px;align-items:start}
+.lever{display:grid;grid-template-columns:minmax(0,230px) minmax(0,1fr) 92px;gap:14px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.lever .nm{font-weight:600;font-size:14px;min-width:0}
+.lever .nm small{display:block;color:var(--dim);font-weight:400;font-size:12px;margin-top:2px}
+.lever .track{position:relative;height:22px;background:var(--panel-2);border-radius:3px;overflow:hidden;min-width:0}
+.lever .track .at{position:absolute;inset:0 auto 0 0;background:rgba(255,230,0,.28);transition:width .5s}
+.lever .track .rc{position:absolute;inset:0 auto 0 0;background:var(--y);transition:width .5s}
+.lever .sig{grid-column:2 / 3;font-size:12px;color:var(--muted);margin-top:-6px}
+.lever .sig b{color:var(--fg);font-weight:600}
+.lever .sig .gap{color:var(--warn)}
+.lever .vv{text-align:right;font-weight:700;font-size:14px}
+.lever .vv small{display:block;font-weight:500;color:var(--dim);font-size:11.5px}
+.missed{background:var(--y);color:var(--y-ink);padding:22px;position:sticky;top:84px}
+.missed .l{font-size:12px;font-weight:800;letter-spacing:1.8px;text-transform:uppercase}
+.missed .v{font-family:var(--display);font-size:48px;font-weight:800;line-height:1;margin:10px 0 6px}
+.missed p{margin:0;font-size:14px;line-height:1.5}
+.missed ul{list-style:none;padding:0;margin:14px 0 0;border-top:1px solid rgba(0,0,0,.2)}
+.missed li{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid rgba(0,0,0,.14);font-size:13.5px}
+.missed li b{font-variant-numeric:tabular-nums}
+.ops-legend{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:12.5px;color:var(--muted);margin-bottom:6px}
+.ops-legend i{display:inline-block;width:12px;height:10px;margin-right:6px;vertical-align:-1px}
+
+/* KPI table */
+.tbl-scroll{overflow-x:auto;border:1px solid var(--line);background:var(--panel)}
+table.kt{border-collapse:collapse;width:100%;min-width:900px;font-size:13.5px}
+.kt th{text-align:left;font-size:11.5px;letter-spacing:1.2px;text-transform:uppercase;color:var(--muted);font-weight:700;padding:12px 14px;border-bottom:1px solid var(--line-2);background:var(--panel-2)}
+.kt td{padding:11px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+.kt tr:last-child td{border-bottom:0}
+.kt .tw{font-weight:700;color:var(--y);font-size:12px;letter-spacing:.8px}
+.kt .today{color:var(--warn);font-weight:600}
+.kt .rs{font-weight:700;white-space:nowrap;text-align:right}
+.kt .act{color:var(--muted)}
+.addkpi{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;align-items:center}
+.addkpi .lab{font-size:12.5px;color:var(--muted);margin-right:4px}
+
+/* Agent loop */
+.loop{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;counter-reset:s}
+.step{background:var(--panel);border:1px solid var(--line);border-top:3px solid var(--line-2);padding:16px;position:relative;transition:border-color .3s,background .3s;min-width:0}
+.step .k{font-size:11px;letter-spacing:1.6px;color:var(--dim);font-weight:700}
+.step h3{margin:6px 0 6px;font-size:18px;letter-spacing:.5px}
+.step p{margin:0;font-size:13px;color:var(--muted)}
+.step .ct{margin-top:10px;font-family:var(--mono);font-size:12px;color:var(--fg);min-height:18px}
+.step.on{border-top-color:var(--y);background:var(--panel-2)}
+.step.done{border-top-color:var(--y)}
+.step.done .k{color:var(--y)}
+.run-row{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:18px 0 12px}
+.btn{border:1px solid var(--y);background:var(--y);color:var(--y-ink);font-weight:700;padding:10px 16px;border-radius:8px;cursor:pointer;font-size:14px}
+.btn:hover{filter:brightness(1.05)}
+.btn:disabled{opacity:.55;cursor:default}
+.btn.ghost{background:transparent;color:var(--fg);border-color:var(--line-2)}
+.btn.ghost:hover{border-color:var(--y)}
+.btn.sm{padding:7px 12px;font-size:13px}
+.console{background:#07080b;border:1px solid var(--line);font-family:var(--mono);font-size:12.5px;line-height:1.7;padding:12px 14px;height:190px;overflow-y:auto;color:var(--muted)}
+.console .t{color:var(--dim)}
+.console .s{color:var(--info)}
+.console .y{color:var(--y)}
+.console .g{color:var(--good)}
+.sources{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+
+/* Governance + cards */
+.gov{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center;background:var(--panel);border:1px solid var(--line);padding:14px 16px;margin-bottom:18px}
+.gov label{font-size:13.5px;color:var(--muted);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.gov input[type=range]{width:200px;accent-color:var(--y)}
+.gov b{color:var(--y);min-width:58px;display:inline-block}
+.gov .modes{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--muted)}
+.dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px}
+.filters{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+.filters button{border:1px solid var(--line-2);background:transparent;color:var(--muted);border-radius:999px;padding:5px 12px;font-size:12.5px;font-weight:600;cursor:pointer}
+.filters button[aria-pressed="true"]{border-color:var(--y);color:var(--y);background:var(--y-soft)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,370px),1fr));gap:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--warn);padding:16px 16px 14px;display:flex;flex-direction:column;gap:10px;min-width:0;animation:rise .4s ease both}
+.card.sev1{border-left-color:var(--crit)}
+.card.sev3{border-left-color:var(--info)}
+@keyframes rise{from{transform:translateY(6px)}to{transform:none}}
+.card-top{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.card .rank{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.card .val{font-family:var(--display);font-size:24px;font-weight:800;line-height:1;text-align:right;white-space:nowrap}
+.card .val small{display:block;font-family:var(--body);font-size:10.5px;color:var(--dim);font-weight:600;letter-spacing:.8px;text-transform:uppercase;margin-top:4px}
+.card h3{font-size:16px;line-height:1.3}
+.card .why{margin:0;font-size:13.5px;color:var(--muted)}
+.card .ev{margin:0;padding:0;list-style:none;font-size:12.5px;color:var(--muted);border-top:1px dashed var(--line-2);padding-top:8px}
+.card .ev li{padding-left:14px;position:relative;margin:3px 0}
+.card .ev li::before{content:"";position:absolute;left:0;top:8px;width:6px;height:6px;background:var(--y)}
+.card .tags{display:flex;flex-wrap:wrap;gap:6px}
+.card .doit{background:var(--panel-2);border:1px solid var(--line);padding:10px 12px;font-size:13.5px}
+.card .doit .h{font-size:11px;font-weight:700;letter-spacing:1.4px;text-transform:uppercase;color:var(--y);margin-bottom:3px}
+.card .meta{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--dim)}
+.card .meta b{color:var(--muted);font-weight:600}
+.card .foot{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin-top:auto;padding-top:4px}
+.mode{font-size:12px;font-weight:700;display:flex;align-items:center}
+.st{font-size:12.5px;font-weight:600}
+.st.ok{color:var(--good)}
+.st.pend{color:var(--warn)}
+.st.rej{color:var(--dim)}
+.card .acts{display:flex;gap:8px}
+
+/* Ledger */
+.ledger{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.lg{background:var(--panel);padding:18px}
+.lg .l{font-size:12px;letter-spacing:1.4px;text-transform:uppercase;color:var(--muted);font-weight:700}
+.lg .v{font-family:var(--display);font-size:34px;font-weight:800;margin-top:8px}
+.lg .bar2{height:6px;background:var(--panel-2);margin-top:12px;border-radius:3px;overflow:hidden}
+.lg .bar2 span{display:block;height:100%;transition:width .6s}
+.lg p{margin:8px 0 0;font-size:12.5px;color:var(--dim)}
+.method{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px;margin-top:30px}
+.method div{min-width:0}
+.method h3{font-size:14px;margin-bottom:6px}
+.method p{margin:0;font-size:13px;color:var(--muted)}
+.method code{font-family:var(--mono);font-size:12px;color:var(--fg);background:var(--panel-2);padding:1px 5px;border-radius:3px}
+footer{border-top:1px solid var(--line);padding-block:24px 40px;color:var(--dim);font-size:12.5px}
+
+@media (max-width:1020px){
+  .hero-grid,.mx-grid,.ops-grid{grid-template-columns:minmax(0,1fr)}
+  .missed{position:static}
+  .loop{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .method{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:640px){
+  .controls{margin-left:0;width:100%}
+  .rev input{width:120px}
+  .lever{grid-template-columns:minmax(0,1fr) 84px}
+  .lever .track{grid-column:1 / -1;grid-row:2}
+  .lever .sig{grid-column:1 / -1;grid-row:3;margin-top:0}
+  .loop{grid-template-columns:minmax(0,1fr)}
+  .ledger{grid-template-columns:minmax(0,1fr)}
+  .kpis{grid-template-columns:minmax(0,1fr)}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<header class="bar">
+  <div class="wrap bar-in">
+    <div class="brand"><i></i><div>Rupees at Risk Agent<small>AI-enabled management by exception</small></div></div>
+    <div class="controls">
+      <div class="seg" id="indSeg" role="group" aria-label="Industry"></div>
+      <label class="rev" for="revRange">Annual revenue <input type="range" id="revRange" min="0" max="1000" step="1"> <b class="num" id="revOut"></b></label>
+    </div>
+  </div>
+</header>
+
+<main>
+<!-- HERO -->
+<section class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <p class="eyebrow">For the CFO · Finance + operations</p>
+      <h1>Know every rupee at risk.<br><em>Act before it leaves the business.</em></h1>
+      <p class="lede">Finance KPIs show where money is stuck. Operations is where most of it leaks: idle plant capacity, premium freight, spot buying and contracts nobody negotiated. The agent values both in rupees, ranks them, acts within the limits you set and proves every rupee it saves.</p>
+      <div class="var-card">
+        <div class="eyebrow" style="margin-bottom:12px">Enterprise value at risk · 12 months</div>
+        <div class="var-top"><span class="var-big num" id="varTotal"></span><span class="var-band num" id="varBand"></span></div>
+        <div class="var-meta" id="varMeta"></div>
+        <div class="split" id="varSplit" aria-hidden="true"></div>
+        <div class="legend" id="varLegend"></div>
+      </div>
+    </div>
+    <div>
+      <div class="kpis">
+        <div class="kpi"><div class="l">Finance leakage</div><div class="v num" id="kFin"></div><div class="s">Controls, compliance and close</div></div>
+        <div class="kpi hl"><div class="l">Operational leakage <span class="chip new" style="margin-left:4px">New</span></div><div class="v num" id="kOps"></div><div class="s">Plant, freight, procurement, energy</div></div>
+        <div class="kpi"><div class="l">Cash tied up</div><div class="v num" id="kCash"></div><div class="s">Balance sheet; release, not loss</div></div>
+        <div class="kpi"><div class="l">Recoverable in 12 months</div><div class="v num" id="kRec"></div><div class="s" id="kRecS"></div></div>
+      </div>
+      <div class="brief" aria-live="polite">
+        <h3>Today's brief from the agent <span id="briefTime"></span></h3>
+        <p id="briefText"></p>
+        <ol id="briefList"></ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MATRIX -->
+<section id="where">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Where it leaks</p>
+        <h2>Controls + compliance + close + operations = one number</h2>
+        <p class="lede">Each exception counts once: in one lens (who clears it) and one impact (where it lands). The operations row and the operating cost column are the new angle. Select any cell to see what drives it.</p>
+      </div>
+      <span class="note">₹ Cr, annualised · illustrative</span>
+    </div>
+    <div class="mx-grid">
+      <div class="mx-scroll"><table class="mx num" id="mx"></table></div>
+      <div class="drivers">
+        <h3><span id="drvTitle">Top drivers</span><button type="button" id="drvReset" hidden>Show all</button></h3>
+        <div id="drvList"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OPERATIONS -->
+<section id="ops">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">The operational angle</p>
+        <h2>The cost savings you could have made last year</h2>
+        <p class="lede">Each lever compares an operating signal with its benchmark and converts the gap to rupees. The bright part of each bar is what is realistically recoverable in 12 months.</p>
+      </div>
+    </div>
+    <div class="ops-grid">
+      <div>
+        <div class="ops-legend"><span><i style="background:var(--y)"></i>Recoverable in 12 months</span><span><i style="background:rgba(255,230,0,.28)"></i>Total leakage</span></div>
+        <div id="levers"></div>
+      </div>
+      <aside class="missed">
+        <div class="l">Missed cost savings · FY 2025-26</div>
+        <div class="v num" id="missedV"></div>
+        <p id="missedP"></p>
+        <ul id="missedList"></ul>
+      </aside>
+    </div>
+  </div>
+</section>
+
+<!-- KPI TRANSLATION -->
+<section id="kpis">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">From your KPI sheet</p>
+        <h2>The KPIs you already track, translated into rupees</h2>
+        <p class="lede">Today these are percentages against a target, reviewed monthly. The agent attaches a rupee value and a next action to each, every day.</p>
+      </div>
+      <span class="note">Rows from CFO Connect business metrics · "Today" values illustrative</span>
+    </div>
+    <div class="tbl-scroll">
+      <table class="kt">
+        <thead><tr><th>Tower</th><th>KPI you track</th><th>Target</th><th>Today</th><th style="text-align:right">Rupees at risk</th><th>What the agent does</th></tr></thead>
+        <tbody id="ktBody"></tbody>
+      </table>
+    </div>
+    <div class="addkpi"><span class="lab">Operational signals the agent adds:</span>
+      <span class="chip new">OEE by line</span><span class="chip new">Premium freight %</span><span class="chip new">Truck fill rate</span><span class="chip new">Detention hours</span><span class="chip new">Spend under contract %</span><span class="chip new">Price vs best contract</span><span class="chip new">Vendor concentration</span><span class="chip new">Specific energy use</span><span class="chip new">Inventory days</span><span class="chip new">Scrap and rework</span>
+    </div>
+  </div>
+</section>
+
+<!-- AGENT LOOP -->
+<section id="agent">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">How the agent works</p>
+        <h2>It senses, values, acts and proves, every day</h2>
+        <p class="lede">One closed loop across finance and operations data. Rupee values come from governed calculations on source data, not from the language model. The model explains, links evidence and drafts the action.</p>
+      </div>
+    </div>
+    <div class="loop" id="loop"></div>
+    <div class="run-row">
+      <button class="btn" type="button" id="runBtn">Run today's scan</button>
+      <span class="note" id="runNote">Last scan 06:00 IST · results below</span>
+    </div>
+    <div class="console num" id="console" aria-live="polite"></div>
+    <div class="sources" id="sources"></div>
+  </div>
+</section>
+
+<!-- INSIGHTS -->
+<section id="insights">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Agentic insights and actions</p>
+        <h2>Top exceptions, ranked by rupees</h2>
+        <p class="lede">Each comes with evidence, a named owner, an SLA and a next action. The agent acts alone only on reversible actions below your limit. Everything else waits for a person.</p>
+      </div>
+    </div>
+    <div class="gov">
+      <label for="limitRange">Agent may act alone up to <input type="range" id="limitRange" min="5" max="200" step="5" value="50"> <b class="num" id="limitOut"></b></label>
+      <div class="modes">
+        <span><i class="dot" style="background:var(--good)"></i>Auto: reversible hold or match, within limit</span>
+        <span><i class="dot" style="background:var(--warn)"></i>Needs approval</span>
+        <span><i class="dot" style="background:var(--info)"></i>Decision for leadership</span>
+      </div>
+    </div>
+    <div class="filters" id="filters" role="group" aria-label="Filter insights"></div>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<!-- LEDGER -->
+<section id="ledger">
+  <div class="wrap">
+    <div class="sec-head">
+      <div>
+        <p class="eyebrow">Proven value</p>
+        <h2>A value ledger your auditors can follow</h2>
+        <p class="lede">A rupee counts only when a later source event confirms it: a credit note posted, a lower freight invoice, a contract rate in the PO. Approve actions above and watch them move.</p>
+      </div>
+    </div>
+    <div class="ledger">
+      <div class="lg"><div class="l">Identified</div><div class="v num" id="lgId"></div><div class="bar2"><span id="lgIdB" style="background:var(--line-2)"></span></div><p>Valued exceptions in today's top list, annualised</p></div>
+      <div class="lg"><div class="l">Actioned</div><div class="v num" id="lgAc"></div><div class="bar2"><span id="lgAcB" style="background:var(--warn)"></span></div><p>Auto-executed or approved, awaiting proof</p></div>
+      <div class="lg"><div class="l">Verified</div><div class="v num" id="lgVe" style="color:var(--y)"></div><div class="bar2"><span id="lgVeB" style="background:var(--y)"></span></div><p>Confirmed by a later source event and approved by Finance</p></div>
+    </div>
+    <div class="method">
+      <div><h3>How a rupee is valued</h3><p>Expected loss = <code>exposure × P(failure) × severity</code>. Exposure is computed in governed SQL on ERP, MES, TMS and procurement data. The confidence band widens when data quality drops, so bad data never understates risk.</p></div>
+      <div><h3>How operations is valued</h3><p>Gap to benchmark × cost base. For example, <code>(target OEE − actual OEE) × fixed conversion cost</code>, or <code>(spot price − best contract price) × off-contract volume</code>. Benchmarks come from your best plant, best lane or best contract first, external norms second.</p></div>
+      <div><h3>How it stays additive</h3><p>Every exception has one primary lens and one primary impact, so totals add up both ways. Cash tied up is shown separately from P&amp;L leakage because releasing it improves the balance sheet; only its carrying cost hits profit.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">All figures are illustrative, generated from industry-typical leakage rates scaled to the revenue you select. The real split comes from a baseline quarter on your own data. For CFO and finance leadership discussion.</div>
+</footer>
+
+<script>
+(function(){
+"use strict";
+var IK = ['auto','fmcg','pharma','process'];
+var IND = {
+  auto:   {name:'Automotive', long:'Automotive & engineering', rev:25000},
+  fmcg:   {name:'FMCG', long:'FMCG & consumer', rev:15000},
+  pharma: {name:'Pharma', long:'Pharma & life sciences', rev:12000},
+  process:{name:'Metals & cement', long:'Metals, cement & chemicals', rev:40000}
+};
+var LENSES = [
+  {k:'Controls', sub:'Prevent · correct · recover'},
+  {k:'Compliance', sub:'Statutory and tax exposure'},
+  {k:'Close', sub:'Cut-off, recons, journals'},
+  {k:'Operations', sub:'Plant, freight, procurement', ops:true}
+];
+var IMPACTS = [
+  {k:'bl', n:'Bottom line', s:'Leakage'},
+  {k:'wc', n:'Working capital', s:'Cash tied up'},
+  {k:'pt', n:'Penalties & tax', s:'Statutory cost'},
+  {k:'rn', n:'Reported numbers', s:'Misstatement'},
+  {k:'oc', n:'Operating cost', s:'New', isNew:true}
+];
+// bp = annual leakage in basis points of revenue [auto, fmcg, pharma, process]
+var ITEMS = [
+  {id:'dup', lens:'Controls', imp:'bl', bp:[6,5,4,4], rec:.75, sp:.05, name:'Duplicate or diverted payments', src:'SAP FI-AP, bank file'},
+  {id:'price', lens:'Controls', imp:'bl', bp:[8,18,6,5], rec:.6, sp:.07, name:'Pricing, scheme and discount leakage', names:{fmcg:'Trade scheme and discount leakage'}, src:'SAP SD, scheme master'},
+  {id:'claims', lens:'Controls', imp:'bl', bp:[7,14,5,3], rec:.6, sp:.07, name:'Dealer claims and unauthorised credit notes', names:{fmcg:'Distributor claims and credit notes',pharma:'Stockist claims and credit notes'}, src:'DMS, SAP SD'},
+  {id:'fraud', lens:'Controls', imp:'bl', bp:[2,2,2,2], rec:.7, sp:.1, name:'Ghost vendors and payroll anomalies', src:'Vendor master, HR'},
+  {id:'adv', lens:'Controls', imp:'wc', bp:[5,4,4,6], rec:.7, sp:.05, name:'Vendor advances idle over 6 months', src:'SAP FI, advance ageing'},
+  {id:'itc', lens:'Compliance', imp:'wc', bp:[8,7,6,9], rec:.8, sp:.05, name:'Blocked or unclaimed GST input credit', src:'GSTN 2B, SAP'},
+  {id:'msme', lens:'Compliance', imp:'pt', bp:[4,4,3,3], rec:.85, sp:.04, name:'MSME 43B(h) deduction at risk', src:'Udyam, payment run'},
+  {id:'gstpen', lens:'Compliance', imp:'pt', bp:[4,4,3,5], rec:.7, sp:.06, name:'GST interest, penalty and ITC reversal', src:'GSTN, notices'},
+  {id:'tds', lens:'Compliance', imp:'pt', bp:[2,2,2,2], rec:.8, sp:.05, name:'TDS / TCS interest and e-invoice gaps', src:'TRACES, IRP'},
+  {id:'grir', lens:'Close', imp:'wc', bp:[6,5,5,6], rec:.6, sp:.06, name:'GR/IR, bank and suspense ageing', src:'SAP MM/FI'},
+  {id:'recv', lens:'Close', imp:'wc', bp:[9,8,10,7], rec:.6, sp:.06, name:'Unapplied receipts and overdue debtors', src:'SAP FI-AR, bank'},
+  {id:'jnl', lens:'Close', imp:'rn', bp:[6,6,6,6], rec:.55, sp:.08, name:'Unsupported journals and cut-off breaks', src:'SAP GL, EPM'},
+  {id:'cwip', lens:'Close', imp:'rn', bp:[5,3,4,9], rec:.55, sp:.08, name:'CWIP capitalisation and subledger gaps', src:'SAP AA, projects'},
+  // Operations (new)
+  {id:'oee', lens:'Operations', imp:'oc', bp:[35,22,30,45], rec:.35, sp:.14, name:'Plant utilisation and OEE gap',
+    names:{fmcg:'Line and co-packer utilisation gap',pharma:'Packing line OEE and changeover loss',process:'Kiln / mill downtime and utilisation gap'},
+    sig:{auto:['OEE','68%','82%'],fmcg:['Line utilisation','71%','85%'],pharma:['Packing OEE','55%','70%'],process:['Availability','86%','93%']},
+    f:'(benchmark OEE − actual) × fixed conversion cost', src:'MES, plant historian'},
+  {id:'freight', lens:'Operations', imp:'oc', bp:[28,35,12,40], rec:.5, sp:.1, name:'Freight: premium, detention, part loads, overbilling',
+    names:{fmcg:'Secondary freight: part loads and detention',pharma:'Cold-chain and expedited freight',process:'Rake demurrage, port detention and freight'},
+    sig:{auto:['Premium freight','4.1%','1.5%'],fmcg:['Truck fill rate','61%','85%'],pharma:['Air share of exports','34%','15%'],process:['Hours over free time','14 h','4 h']},
+    f:'excess freight vs plan + detention + invoice variance', src:'TMS, carrier invoices, e-way bill'},
+  {id:'adhoc', lens:'Operations', imp:'oc', bp:[22,20,18,20], rec:.6, sp:.1, name:'Ad-hoc contracts and off-contract buying',
+    sig:{auto:['Spend under contract','73%','92%'],fmcg:['Spend under contract','78%','92%'],pharma:['Spend under contract','70%','90%'],process:['Spend under contract','62%','85%']},
+    f:'(price paid − best contract price) × off-contract volume', src:'Ariba / SAP MM, contract repository'},
+  {id:'sourcing', lens:'Operations', imp:'oc', bp:[30,28,25,26], rec:.45, sp:.13, name:'No strategic sourcing or volume leverage',
+    sig:{auto:['Top-5 vendor share','41%','70%'],fmcg:['Top-5 vendor share','38%','65%'],pharma:['Single-source APIs','46%','20%'],process:['Term vs spot fuel','40%','60%']},
+    f:'category spend × achievable price gap from consolidation', src:'Spend cube, market indices'},
+  {id:'inv', lens:'Operations', imp:'wc', bp:[14,16,22,18], rec:.4, sp:.1, name:'Excess and slow-moving inventory',
+    sig:{auto:['Inventory days','52','38'],fmcg:['Inventory days','41','30'],pharma:['Inventory days','118','85'],process:['Inventory days','64','45']},
+    f:'(actual days − norm days) × daily COGS', src:'SAP MM, WMS'},
+  {id:'terms', lens:'Operations', imp:'wc', bp:[6,6,5,5], rec:.8, sp:.05, name:'Paid before terms, discounts missed',
+    sig:{auto:['Paid early','18%','<3%'],fmcg:['Paid early','15%','<3%'],pharma:['Paid early','14%','<3%'],process:['Paid early','20%','<3%']},
+    f:'days paid early × invoice value × cost of capital', src:'SAP FI-AP, payment runs'},
+  {id:'energy', lens:'Operations', imp:'oc', bp:[10,8,9,35], rec:.4, sp:.12, name:'Energy and utilities above norm',
+    sig:{auto:['kWh per unit','+11%','norm'],fmcg:['kWh per tonne','+9%','norm'],pharma:['HVAC load','+14%','norm'],process:['Specific power','+9%','norm']},
+    f:'(actual − norm specific energy) × output × tariff', src:'Energy meters, utility bills'},
+  {id:'quality', lens:'Operations', imp:'oc', bp:[25,8,20,12], rec:.3, sp:.15, name:'Warranty, scrap and rework',
+    names:{fmcg:'Expiry, damages and returns',pharma:'Batch failures, OOS and rework',process:'Yield loss and off-grade output'},
+    sig:{auto:['Warranty cost / sales','2.6%','1.8%'],fmcg:['Expiry write-off','1.1%','0.5%'],pharma:['Right-first-time','91%','98%'],process:['Yield','92.2%','94.0%']},
+    f:'excess claims / scrap / yield gap × unit cost', src:'Warranty system, QMS, MES'},
+  {id:'labour', lens:'Operations', imp:'oc', bp:[8,7,6,8], rec:.5, sp:.1, name:'Overtime and contract labour overrun',
+    sig:{auto:['Overtime vs plan','+18%','<5%'],fmcg:['Overtime vs plan','+16%','<5%'],pharma:['Overtime vs plan','+12%','<5%'],process:['Overtime vs plan','+15%','<5%']},
+    f:'(actual − approved OT hours) × loaded rate', src:'Drishti / time office, payroll'},
+  {id:'facility', lens:'Operations', imp:'oc', bp:[3,3,3,2], rec:.5, sp:.08, name:'Facility and IFM cost above benchmark',
+    sig:{auto:['Cost per sq ft','PY +4%','PY −5%'],fmcg:['Cost per sq ft','PY +3%','PY −5%'],pharma:['Cost per sq ft','PY +5%','PY −5%'],process:['Cost per sq ft','PY +2%','PY −5%']},
+    f:'(actual − target cost per sq ft) × area', src:'Admin, IFM invoices'}
+];
+var ITEM = {}; ITEMS.forEach(function(i){ITEM[i.id]=i;});
+
+var KT = [
+  ['PTP','Advance ageing report','NA','₹ aged > 6 months','adv',.8,'Recover or adjust against open GRNs; flag vendor before next PO'],
+  ['PTP','GR/IR material ageing','NA','31% > 90 days','grir',.5,'Auto-match GR to invoices; chase 90+ day items with owner'],
+  ['PTP','MSME payment','100%','93%','msme',1,'Pull MSME invoices into the run before day 45'],
+  ['PTP','ASN adherence','> 95%','82%','freight',.25,'Link late ASNs to premium freight; charge back per contract'],
+  ['OTC','Transit claim recovery rate','≥ 90%','71%','freight',.08,'File claims inside the insurer window automatically'],
+  ['OTC','Parts revenue leakage rate','≤ 0.2%','0.45%','price',.3,'Match dispatch to invoice daily; bill short shipments'],
+  ['OTC','Debtors recon ageing','₹0 > 90 days','₹ open > 90 days','recv',.5,'Auto-apply receipts; route disputes to the account owner'],
+  ['RTR','CWIP ACR pending to total CWIP','< 5%','11%','cwip',1,'Trigger capitalisation from completion evidence'],
+  ['RTR','Post-close adjustment in EPM','0','14 entries','jnl',.6,'Score journals daily; hold unsupported ones before close'],
+  ['HTR','Overtime management','< 5% variance','+18%','labour',.7,'Flag lines with recurring OT against shift plan'],
+  ['AMC/WTY','Warranty expense trend','5%','+22% MoM','quality',.5,'Spot claim clusters by dealer and part; trigger audit'],
+  ['Admin','Facility cost per sq ft','≤ PY − 5%','PY + 4%','facility',1,'Benchmark IFM contracts site by site'],
+  ['IDT','ITC utilisation efficiency','Maximise','78%','itc',.6,'Hold payments to non-filing suppliers; reclaim credit'],
+  ['IDT','GST penalty and interest','Zero','₹ paid YTD','gstpen',1,'Track due dates and mismatches before filing']
+];
+
+// Insight cards. share = fraction of the item's annual value this exception represents.
+// kind: hold (reversible, can auto-execute within limit) | recommend (needs approval) | decide (leadership)
+var CARDS = [
+  // shared finance
+  {ind:'all', item:'dup', share:.004, kind:'hold', t:function(v){return 'Possible duplicate payment of '+fmt(v)+' held before Friday\'s run';},
+    why:'Same vendor, same PO and amount, invoice numbers differ only in format (INV/24-25/0871 vs INV2425871), posted 9 days apart.',
+    ev:['Fuzzy match score 0.97 on vendor, amount, PO, GRN','Vendor bank account unchanged; not a diversion'],
+    act:'Block the second invoice in the payment proposal; notify AP and request a credit note if already paid.', owner:'AP lead', sla:'1 day', src:'SAP FI-AP', ver:'Invoice reversed in SAP, payment proposal cleared'},
+  {ind:'all', item:'msme', share:.25, kind:'recommend', t:function(v){return '37 MSME invoices cross day 45 next week: '+fmt(v)+' deduction at risk';},
+    why:'Under Sec 43B(h), unpaid MSME dues past 45 days are not deductible this year. The current payment run prioritises by due date, not by tax impact.',
+    ev:['Udyam status confirmed for all 37 suppliers','Cash available in the run if two non-MSME bulk payments move by 6 days'],
+    act:'Re-sequence Thursday\'s payment run to clear the MSME invoices first.', owner:'Treasury head', sla:'3 days', src:'SAP FI-AP, Udyam', ver:'Payment run executed; all 37 paid within 45 days'},
+  {ind:'all', item:'itc', share:.25, kind:'hold', t:function(v){return fmt(v)+' of GST input credit blocked by 23 non-filing suppliers';},
+    why:'These suppliers have not filed GSTR-1, so the credit is missing from GSTR-2B. We keep paying them in full while the credit stays blocked.',
+    ev:['23 suppliers, 412 invoices, 2B mismatch for 2 consecutive months','6 suppliers account for 71% of the value'],
+    act:'Hold the GST portion of payments until the supplier files; send automated reminders with the invoice list.', owner:'Indirect tax lead', sla:'7 days', src:'GSTN 2B, SAP', ver:'Credit visible in GSTR-2B; ITC availed in return'},
+  {ind:'all', item:'recv', share:.02, kind:'hold', t:function(v){return '142 customer receipts unapplied for 90+ days: '+fmt(v);},
+    why:'Money has arrived but sits unapplied, so the debtor ledger overstates overdues and collection teams chase the wrong accounts.',
+    ev:['118 receipts match invoices with confidence above 0.95','24 need a person: short payments and deductions'],
+    act:'Auto-apply the 118 high-confidence matches; route 24 to account owners with the deduction reason.', owner:'AR lead', sla:'2 days', src:'SAP FI-AR, bank statement', ver:'Receipts cleared; debtor ageing updated'},
+
+  // automotive
+  {ind:'auto', item:'freight', share:.3, kind:'recommend', t:function(v){return 'Premium freight up 38% this quarter: '+fmt(v)+' a year';},
+    why:'71% of air and expedited shipments trace to three Tier-1 suppliers with late ASNs. The plant pays to protect the line; the supplier pays nothing.',
+    ev:['ASN adherence 82% vs 95% target for the three suppliers','Supply agreements allow expedite charge-back (clause 9.4)'],
+    act:'Charge back expedite cost for the last 90 days; move the three suppliers to a scheduled milk-run.', owner:'Head of logistics', sla:'14 days', src:'TMS, ASN feed, contracts', ver:'Debit notes accepted; premium freight trend back under 2%'},
+  {ind:'auto', item:'oee', share:.22, kind:'recommend', t:function(v){return 'Line 3 at Plant 2 running at 64% OEE: '+fmt(v)+' of fixed cost under-absorbed';},
+    why:'Changeovers cause 41% of losses. Batches are sequenced weekly while dealer demand changes daily, so the line changes over more than it needs to.',
+    ev:['Best comparable line in the group runs at 81%','Two presses account for 63% of changeover time'],
+    act:'Sequence batches daily from the demand signal; start a quick-changeover programme on the two presses.', owner:'Plant head', sla:'30 days', src:'MES, production plan', ver:'OEE above 75% for four consecutive weeks'},
+  {ind:'auto', item:'adhoc', share:.35, kind:'recommend', t:function(v){return fmt(v)+' of MRO and tooling bought on ad-hoc POs';},
+    why:'27% of indirect spend has no rate contract. The same items are bought at 11% above the best contracted price elsewhere in the group.',
+    ev:['Top 40 SKUs make up 68% of the gap','Three plants buy the same items from different vendors'],
+    act:'Block non-catalogue POs above ₹5 L; convert the top 40 SKUs to group rate contracts.', owner:'CPO', sla:'21 days', src:'SAP MM, contract repository', ver:'Contract prices live in POs; price variance under 2%'},
+  {ind:'auto', item:'sourcing', share:.3, kind:'decide', t:function(v){return 'Castings bought from 34 vendors: '+fmt(v)+' consolidation opportunity';},
+    why:'The top five vendors hold 41% of volume. Prices for the same specification vary by 18%, and no vendor has enough volume to offer a better rate.',
+    ev:['Spend cube: 34 vendors, 6 specifications','Market index shows a 7–9% price gap to best-in-class buyers'],
+    act:'Approve a strategic sourcing event to consolidate to 8 vendors with index-linked pricing.', owner:'CFO and CPO', sla:'Decision this month', src:'Spend cube, market index', ver:'New contracts signed; realised price tracked against baseline'},
+  {ind:'auto', item:'quality', share:.18, kind:'recommend', t:function(v){return 'Warranty claims on one model up 22% month on month: '+fmt(v);},
+    why:'Claims cluster in six dealers in one region and 31% are repeat vehicles within 60 days. The pattern matches claim padding, not a part defect.',
+    ev:['Same part, same labour code, same six dealers','No matching rise in field failure reports from the plant'],
+    act:'Stop auto-approval for the six dealers; send the claims to warranty audit.', owner:'Warranty head', sla:'7 days', src:'Warranty system, DMS', ver:'Audit outcome posted; recoveries booked'},
+
+  // fmcg
+  {ind:'fmcg', item:'freight', share:.3, kind:'recommend', t:function(v){return 'Part-truck loads on 120 secondary lanes: '+fmt(v)+' a year';},
+    why:'Average truck fill is 61%. Dispatch is planned order by order, not by beat, and trucks wait 290 truck-days a month at distributor points.',
+    ev:['Fill rate below 70% on 38% of lanes','Top 20 distributors cause 64% of detention'],
+    act:'Plan loads by beat; introduce dock slot booking at the top 20 distributors.', owner:'Head of distribution', sla:'21 days', src:'TMS, DMS, e-way bill', ver:'Freight cost per case down; carrier invoices verified'},
+  {ind:'fmcg', item:'price', share:.25, kind:'hold', t:function(v){return 'Trade scheme payouts '+fmt(v)+' above sell-through in 3 accounts';},
+    why:'Claims arrived after the scheme closed and exceed verified sell-through by 9%.',
+    ev:['Secondary sales data does not support the claimed volumes','Same pattern in two prior schemes for one account'],
+    act:'Hold the excess claims pending sell-through proof from the account.', owner:'Head of sales finance', sla:'7 days', src:'Scheme master, DMS', ver:'Claims settled at verified volume'},
+  {ind:'fmcg', item:'quality', share:.3, kind:'recommend', t:function(v){return 'Near-expiry stock at 48 depots: '+fmt(v)+' likely to be written off';},
+    why:'Stock with under 60 days of shelf life is rising. At the current sell rate, 34% of it will expire in the depot.',
+    ev:['Fast-moving depots for the same SKUs are short','Distributor return policy allows 90-day credit'],
+    act:'Move stock to high-velocity depots; run a liquidation scheme for the rest.', owner:'Supply chain head', sla:'10 days', src:'WMS, sales', ver:'Write-off at month end below forecast'},
+  {ind:'fmcg', item:'adhoc', share:.35, kind:'recommend', t:function(v){return 'Packaging bought at spot rates: '+fmt(v)+' above contract';},
+    why:'22% of corrugated and laminate volume was bought off-contract during the price spike.',
+    ev:['Spot premium averaged 14% over the contract rate','Two contracted vendors had spare capacity'],
+    act:'Lock quarterly contracts with index-linked pricing; route spot requests for approval.', owner:'CPO', sla:'21 days', src:'SAP MM, market index', ver:'Off-contract share under 5%'},
+  {ind:'fmcg', item:'oee', share:.25, kind:'decide', t:function(v){return 'Paying for idle co-packer capacity: '+fmt(v)+' a year';},
+    why:'Two co-packers run at 58% while we pay minimum-volume commitments. Our own lines run overtime on the same SKUs.',
+    ev:['Minimum-volume shortfall charged quarterly','Own-line overtime 16% above plan'],
+    act:'Approve rebalancing of volume to co-packers and renegotiate the minimum commitment.', owner:'COO and CFO', sla:'Decision this month', src:'Co-packer invoices, MES', ver:'Shortfall charge removed from next invoice'},
+
+  // pharma
+  {ind:'pharma', item:'quality', share:.3, kind:'recommend', t:function(v){return 'Three batch failures traced to one API lot: '+fmt(v);},
+    why:'Out-of-specification results all trace to one vendor lot. Rework, destruction and lost supply land in cost.',
+    ev:['Same lot used in all three batches','Vendor certificate of analysis within limits; our tests are not'],
+    act:'Quarantine the remaining lot; raise a vendor CAPA and a cost recovery claim.', owner:'Head of quality', sla:'7 days', src:'QMS, LIMS, SAP QM', ver:'Vendor credit note received'},
+  {ind:'pharma', item:'inv', share:.25, kind:'recommend', t:function(v){return fmt(v)+' of API and excipients near expiry with no demand';},
+    why:'Material with under six months of shelf life is not in the production plan for any site.',
+    ev:['A sister site uses two of the materials','Vendor return clause applies to 30% of the value'],
+    act:'Transfer to the sister site; return eligible material to the vendor.', owner:'Supply chain head', sla:'14 days', src:'SAP MM, plan', ver:'Stock transfer posted; vendor credit received'},
+  {ind:'pharma', item:'oee', share:.25, kind:'decide', t:function(v){return 'Packing line OEE at 52%: '+fmt(v)+' a year';},
+    why:'Line clearance and changeovers take 38% of time because 140 SKUs share one line.',
+    ev:['20 SKUs make up 4% of volume and 31% of changeovers','Campaign scheduling would halve changeovers'],
+    act:'Approve SKU rationalisation and campaign scheduling.', owner:'COO', sla:'Decision this quarter', src:'MES, SKU master', ver:'OEE above 65% for a month'},
+  {ind:'pharma', item:'freight', share:.3, kind:'recommend', t:function(v){return 'Export shipments upgraded to air: '+fmt(v)+' a year';},
+    why:'22% of export shipments moved by air because batch release was late, plus 11 cold-chain excursions.',
+    ev:['QC release lead time 6 days above plan','Excursions concentrated with one carrier'],
+    act:'Plan release dates against the vessel cut-off; penalise the carrier under the SLA.', owner:'Head of logistics', sla:'21 days', src:'TMS, LIMS, data loggers', ver:'Air share under 15%; carrier penalties recovered'},
+  {ind:'pharma', item:'sourcing', share:.3, kind:'recommend', t:function(v){return 'Single-source APIs priced 14% above index: '+fmt(v);},
+    why:'Nearly half of API spend is single-source with no price review in two years.',
+    ev:['Two qualified alternates available for 5 APIs','Index prices fell 9% over the period'],
+    act:'Start dual sourcing for 5 APIs; move contracts to index-linked pricing.', owner:'CPO', sla:'45 days', src:'Spend cube, market index', ver:'New price in PO; realised saving tracked'},
+
+  // process
+  {ind:'process', item:'energy', share:.3, kind:'recommend', t:function(v){return 'Specific power 9% above norm at Kiln 2: '+fmt(v)+' a year';},
+    why:'Peak-hour grid draw is high while captive power is under-dispatched. Load is not shifted to off-peak tariffs.',
+    ev:['Peak tariff share 41% vs 25% at the best site','Captive plant at 68% load during peak hours'],
+    act:'Shift crusher and mill load to off-peak; optimise captive dispatch daily.', owner:'Plant head', sla:'14 days', src:'Energy meters, tariff', ver:'Next power bill below baseline'},
+  {ind:'process', item:'freight', share:.3, kind:'recommend', t:function(v){return 'Rake demurrage at 2 sidings: '+fmt(v)+' a year';},
+    why:'Rakes averaged 14 hours over free time last month. Loading crews are called when the rake arrives, not from its ETA.',
+    ev:['31 rakes over free time in 30 days','Both sidings share one loading contractor'],
+    act:'Alert loading crews from the rake ETA; renegotiate free time with the railway.', owner:'Head of logistics', sla:'14 days', src:'FOIS, siding logs', ver:'Demurrage bills down month on month'},
+  {ind:'process', item:'oee', share:.22, kind:'recommend', t:function(v){return 'Mill 1 lost 46 hours to unplanned downtime: '+fmt(v);},
+    why:'Vibration trends flagged the fault nine days before failure, but the spares PO was raised only after the breakdown.',
+    ev:['Condition alerts not linked to maintenance orders','Spares lead time 6 days'],
+    act:'Link condition alerts to maintenance orders; pre-approve critical spares.', owner:'Maintenance head', sla:'21 days', src:'Historian, SAP PM', ver:'Unplanned downtime under 10 hours a month'},
+  {ind:'process', item:'sourcing', share:.3, kind:'decide', t:function(v){return '60% of fuel bought at spot: '+fmt(v)+' premium a year';},
+    why:'There are no long-term fuel contracts. Spot purchases cost 7% more on average.',
+    ev:['Spot premium 7% over 12 months','Peers hold 60:40 term to spot'],
+    act:'Approve a move to a 60:40 term to spot fuel mix.', owner:'CFO and CPO', sla:'Decision this month', src:'Fuel invoices, index', ver:'Term contract live; blended price tracked'},
+  {ind:'process', item:'quality', share:.3, kind:'recommend', t:function(v){return 'Yield 1.8 points below benchmark: '+fmt(v)+' a year';},
+    why:'Off-grade output rises on night shifts when raw material blend deviates from the recipe.',
+    ev:['Blend deviation on 22% of night shifts','Best shift runs at benchmark yield'],
+    act:'Lock blend set-points; alert the shift lead on deviation.', owner:'Plant head', sla:'14 days', src:'MES, LIMS', ver:'Yield at benchmark for four weeks'}
+];
+
+// ----- state
+var S = {ind:'auto', rev:25000, limitL:50, cell:null, filter:'all', status:{}};
+
+function fmt(v){
+  if(v>=1000) return '₹'+Math.round(v).toLocaleString('en-IN')+' Cr';
+  if(v>=100) return '₹'+Math.round(v)+' Cr';
+  if(v>=1) return '₹'+v.toFixed(1)+' Cr';
+  var l=v*100; return '₹'+(l>=10?Math.round(l):l.toFixed(1))+' L';
+}
+function fmtN(v){ return fmt(v).replace('₹',''); }
+function iIdx(){ return IK.indexOf(S.ind); }
+function val(it){ return S.rev*it.bp[iIdx()]/10000; }
+function nm(it){ return (it.names && it.names[S.ind]) || it.name; }
+function $(id){ return document.getElementById(id); }
+function esc(s){ return String(s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
+
+// revenue slider: log scale 500 .. 200000
+var RMIN=Math.log(500), RMAX=Math.log(200000);
+function toRev(p){ var r=Math.exp(RMIN+(RMAX-RMIN)*p/1000); return r>=10000?Math.round(r/500)*500:Math.round(r/100)*100; }
+function toPos(r){ return Math.round((Math.log(r)-RMIN)/(RMAX-RMIN)*1000); }
+
+function cardsFor(){
+  return CARDS.filter(function(c){return c.ind==='all'||c.ind===S.ind;}).map(function(c,i){
+    var v=val(ITEM[c.item])*c.share; return {c:c, v:v, key:S.ind+':'+c.item+':'+c.ind};
+  }).sort(function(a,b){return b.v-a.v;});
+}
+function modeOf(x){
+  if(x.c.kind==='decide') return 'decide';
+  if(x.c.kind==='hold' && x.v*100<=S.limitL) return 'auto';
+  return 'approve';
+}
+
+// ----- render: hero
+function renderHero(){
+  var tot=0, fin=0, ops=0, cash=0, rec=0, band2=0;
+  ITEMS.forEach(function(it){ var v=val(it); tot+=v; if(it.lens==='Operations') ops+=v; else fin+=v; if(it.imp==='wc') cash+=v; rec+=v*it.rec; band2+=Math.pow(v*it.sp,2); });
+  var band=Math.sqrt(band2)*1.6;
+  $('varTotal').textContent=fmt(tot);
+  $('varBand').textContent='± '+fmtN(band);
+  $('varMeta').textContent='Illustrative · '+IND[S.ind].long+' · ₹'+S.rev.toLocaleString('en-IN')+' Cr revenue · 95% confidence';
+  var finPL=fin, opsOC=0, opsWC=0;
+  ITEMS.forEach(function(it){ if(it.lens==='Operations'){ if(it.imp==='wc') opsWC+=val(it); else opsOC+=val(it);} });
+  var parts=[['Finance leakage',fin,'#8b93a3'],['Operational cost',opsOC,'var(--y)'],['Operational cash',opsWC,'rgba(255,230,0,.45)']];
+  $('varSplit').innerHTML=parts.map(function(p){return '<span style="width:'+(p[1]/tot*100).toFixed(2)+'%;background:'+p[2]+'"></span>';}).join('');
+  $('varLegend').innerHTML=parts.map(function(p){return '<span><i style="background:'+p[2]+'"></i>'+p[0]+' <b class="num">'+fmt(p[1])+'</b> · '+Math.round(p[1]/tot*100)+'%</span>';}).join('');
+  $('kFin').textContent=fmt(fin);
+  $('kOps').textContent=fmt(ops);
+  $('kCash').textContent=fmt(cash);
+  $('kRec').textContent=fmt(rec);
+  $('kRecS').textContent=Math.round(rec/tot*100)+'% of value at risk';
+  return {tot:tot, ops:ops, fin:fin};
+}
+
+function renderBrief(t){
+  var list=cardsFor();
+  var need=list.filter(function(x){var m=modeOf(x); var st=S.status[x.key]; return m!=='auto' && (!st||st==='open');});
+  var autoN=list.filter(function(x){return modeOf(x)==='auto';});
+  var top=ITEMS.slice().sort(function(a,b){return val(b)-val(a);})[0];
+  $('briefTime').textContent='06:00 IST';
+  $('briefText').innerHTML='Value at risk is <b>'+fmt(t.tot)+'</b>. '+Math.round(t.ops/t.tot*100)+'% of it sits in operations, led by <b>'+esc(nm(top))+'</b> at '+fmt(val(top))+'. I acted on '+autoN.length+' item'+(autoN.length===1?'':'s')+' within your limit. '+(need.length? need.length+' need your call:' : 'Nothing is waiting for you.');
+  $('briefList').innerHTML=need.slice(0,3).map(function(x){return '<li><b class="num">'+fmt(x.v)+'</b> · '+esc(x.c.t(x.v).replace(/:.*$/,'').replace(/ of ₹.*$/,''))+' <span style="color:var(--dim)">('+esc(x.c.owner)+')</span></li>';}).join('');
+}
+
+// ----- matrix
+function matrixData(){
+  var m={}; LENSES.forEach(function(l){ m[l.k]={}; IMPACTS.forEach(function(i){ m[l.k][i.k]=0; }); });
+  ITEMS.forEach(function(it){ m[it.lens][it.imp]+=val(it); });
+  return m;
+}
+function renderMatrix(){
+  var m=matrixData(), max=0, colT={}, grand=0;
+  IMPACTS.forEach(function(i){colT[i.k]=0;});
+  LENSES.forEach(function(l){ IMPACTS.forEach(function(i){ var v=m[l.k][i.k]; max=Math.max(max,v); colT[i.k]+=v; grand+=v; }); });
+  var h='<thead><tr><th style="text-align:left;vertical-align:bottom;color:var(--muted)">₹ Cr<small>annualised</small></th>';
+  IMPACTS.forEach(function(i){ h+='<th class="'+(i.isNew?'newcol':'')+'">'+i.n+'<small>'+(i.isNew?'<span class="chip new" style="padding:1px 5px">New</span>':i.s)+'</small></th>'; });
+  h+='<th>Total<small>by lens</small></th></tr></thead><tbody>';
+  LENSES.forEach(function(l){
+    var rt=0;
+    h+='<tr><th class="rowh'+(l.ops?' ops':'')+'">'+l.k+(l.ops?' <span class="chip new" style="padding:1px 5px;margin-left:4px">New</span>':'')+'<small>'+l.sub+'</small></th>';
+    IMPACTS.forEach(function(i){
+      var v=m[l.k][i.k]; rt+=v;
+      if(v<=0){ h+='<td><button type="button" class="cell zero" disabled style="background:var(--panel)" aria-label="'+l.k+', '+i.n+': none">–</button></td>'; return; }
+      var a=.08+.82*Math.sqrt(v/max), dark=a>.5;
+      var key=l.k+'|'+i.k;
+      h+='<td><button type="button" class="cell" data-cell="'+key+'" aria-pressed="'+(S.cell===key)+'" style="background:rgba(255,230,0,'+a.toFixed(2)+');color:'+(dark?'var(--y-ink)':'var(--fg)')+'" aria-label="'+l.k+', '+i.n+': '+fmt(v)+'">'+fmtN(v).replace(' Cr','')+'</button></td>';
+    });
+    h+='<td><button type="button" class="cell tot" data-cell="'+l.k+'|*" aria-pressed="'+(S.cell===l.k+'|*')+'">'+fmtN(rt).replace(' Cr','')+'</button></td></tr>';
+  });
+  h+='<tr><th class="rowh" style="border-left-color:transparent;background:transparent">Total<small>by impact</small></th>';
+  IMPACTS.forEach(function(i){ h+='<td><button type="button" class="cell tot" data-cell="*|'+i.k+'" aria-pressed="'+(S.cell==='*|'+i.k)+'">'+fmtN(colT[i.k]).replace(' Cr','')+'</button></td>'; });
+  h+='<td><button type="button" class="cell grand" data-cell="" aria-label="Total value at risk">'+fmtN(grand).replace(' Cr','')+'<small>TOTAL VAR</small></button></td></tr></tbody>';
+  $('mx').innerHTML=h;
+  if(grand>=10000){ /* keep labels compact for very large revenue */ }
+  renderDrivers();
+}
+function renderDrivers(){
+  var list=ITEMS.slice(), title='Top drivers';
+  if(S.cell){
+    var p=S.cell.split('|');
+    list=list.filter(function(it){ return (p[0]==='*'||it.lens===p[0]) && (p[1]==='*'||it.imp===p[1]); });
+    var ln=p[0]==='*'?'All lenses':p[0], im=p[1]==='*'?'all impacts':IMPACTS.filter(function(i){return i.k===p[1];})[0].n.toLowerCase();
+    title=ln+' · '+im;
+  }
+  list.sort(function(a,b){return val(b)-val(a);});
+  if(!S.cell) list=list.slice(0,8);
+  var mx=list.length?val(list[0]):1;
+  $('drvTitle').textContent=title;
+  $('drvReset').hidden=!S.cell;
+  $('drvList').innerHTML=list.map(function(it){
+    var v=val(it); var impN=IMPACTS.filter(function(i){return i.k===it.imp;})[0].n;
+    return '<div class="drv"><div class="n">'+esc(nm(it))+'<small>'+it.lens+' · '+impN+' · '+esc(it.src)+'</small></div><div class="v num">'+fmt(v)+'</div><div class="b"><span style="width:'+(v/mx*100).toFixed(1)+'%"></span></div></div>';
+  }).join('');
+}
+
+// ----- ops levers
+function renderOps(){
+  var ops=ITEMS.filter(function(it){return it.lens==='Operations';}).sort(function(a,b){return val(b)-val(a);});
+  var mx=val(ops[0]), totRec=0, totOps=0;
+  $('levers').innerHTML=ops.map(function(it){
+    var v=val(it), r=v*it.rec; totRec+=r; totOps+=v; var s=it.sig[S.ind];
+    return '<div class="lever"><div class="nm">'+esc(nm(it))+'<small>'+esc(it.f)+'</small></div>'+
+      '<div class="track" role="img" aria-label="'+esc(nm(it))+': '+fmt(v)+' leakage, '+fmt(r)+' recoverable"><span class="at" style="width:'+(v/mx*100).toFixed(1)+'%"></span><span class="rc" style="width:'+(r/mx*100).toFixed(1)+'%"></span></div>'+
+      '<div class="vv num">'+fmt(r)+'<small>of '+fmt(v)+'</small></div>'+
+      '<div class="sig">'+esc(s[0])+': <b class="gap">'+esc(s[1])+'</b> vs benchmark <b>'+esc(s[2])+'</b> · '+(it.imp==='wc'?'cash release':'P&amp;L')+' · '+esc(it.src)+'</div></div>';
+  }).join('');
+  var oc=ops.filter(function(it){return it.imp==='oc';});
+  var ocRec=oc.reduce(function(a,it){return a+val(it)*it.rec;},0);
+  var groups=[
+    ['Procurement (ad-hoc + strategic)',['adhoc','sourcing']],
+    ['Plant utilisation',['oee']],
+    ['Freight and logistics',['freight']],
+    ['Quality, energy, labour, facilities',['quality','energy','labour','facility']]
+  ];
+  $('missedV').textContent=fmt(ocRec);
+  $('missedP').innerHTML='P&amp;L savings that were achievable with the levers below, about <b>'+(ocRec/S.rev*100).toFixed(1)+'% of revenue</b>. A further '+fmt(totRec-ocRec)+' of cash could have been released from inventory and payment terms.';
+  $('missedList').innerHTML=groups.map(function(g){ var s=g[1].reduce(function(a,id){var it=ITEM[id];return a+val(it)*it.rec;},0); return '<li><span>'+g[0]+'</span><b>'+fmt(s)+'</b></li>'; }).join('');
+}
+
+// ----- KPI table
+function renderKT(){
+  $('ktBody').innerHTML=KT.map(function(r){
+    var v=val(ITEM[r[4]])*r[5];
+    var today=r[3].indexOf('₹')===0 ? fmt(v)+r[3].slice(1) : r[3];
+    return '<tr><td class="tw">'+r[0]+'</td><td>'+esc(r[1])+'</td><td>'+esc(r[2])+'</td><td class="today num">'+esc(today)+'</td><td class="rs num">'+fmt(v)+'</td><td class="act">'+esc(r[6])+'</td></tr>';
+  }).join('');
+}
+
+// ----- agent loop
+var STEPS=[
+  ['SENSE','Rules and anomaly models run on every finance and operations event.'],
+  ['EXPLAIN','A supervisor agent builds the evidence pack, root cause and policy citation.'],
+  ['PRIORITISE','Each exception valued in rupees: exposure × likelihood × severity.'],
+  ['ACT','Next-best action, named owner and SLA, run through a governed gateway.'],
+  ['VERIFY & LEARN','Value counts only when a later source event confirms it.']
+];
+var SOURCES={
+  auto:['SAP S/4HANA FI, MM, SD','MES and plant historian','TMS and ASN feed','Ariba / contract repository','Warranty system and DMS','GSTN, IRP, TRACES','Drishti time office','Energy meters'],
+  fmcg:['SAP S/4HANA FI, MM, SD','Line MES and co-packer reports','TMS and e-way bill','Distributor DMS','Scheme master','WMS','GSTN, IRP, TRACES','Market price indices'],
+  pharma:['SAP S/4HANA FI, MM, QM','MES, LIMS and QMS','TMS and cold-chain loggers','Spend cube and API indices','Stockist DMS','WMS','GSTN, IRP, TRACES','HVAC / BMS'],
+  process:['SAP S/4HANA FI, MM, PM','Historian and condition monitoring','FOIS rake data and siding logs','Fuel invoices and indices','LIMS','Energy meters and tariffs','GSTN, IRP, TRACES','Contract repository']
+};
+function renderLoop(state){
+  $('loop').innerHTML=STEPS.map(function(s,i){
+    var cls=state==null?'done':(i<state?'done':(i===state?'on':''));
+    return '<div class="step '+cls+'" id="step'+i+'"><div class="k">STEP '+(i+1)+'</div><h3>'+s[0]+'</h3><p>'+s[1]+'</p><div class="ct num" id="ct'+i+'"></div></div>';
+  }).join('');
+}
+function counts(){
+  var k=S.rev/25000, list=cardsFor();
+  return [
+    Math.round(4.8e6*Math.pow(k,.8)).toLocaleString('en-IN')+' events',
+    Math.round(3100*Math.pow(k,.6)).toLocaleString('en-IN')+' exceptions',
+    fmt(renderHero().tot)+' valued',
+    list.filter(function(x){return modeOf(x)==='auto';}).length+' auto · '+list.filter(function(x){return modeOf(x)!=='auto';}).length+' routed',
+    'ledger updated'
+  ];
+}
+function staticConsole(){
+  var c=counts(), src=SOURCES[S.ind];
+  var lines=[
+    ['06:00:02','s','connected '+src.length+' sources · '+src.slice(0,3).join(' · ')+' …'],
+    ['06:04:41','','sensed '+c[0]+' across finance and operations'],
+    ['06:05:10','','raised '+c[1]+'; explained top 400 with evidence packs'],
+    ['06:05:22','y','valued '+c[2]+' · '+Math.round(renderHero().ops/renderHero().tot*100)+'% operational'],
+    ['06:05:30','g','acted: '+c[3]+' to owners within limit ₹'+S.limitL+' L'],
+    ['06:05:31','','verification watching source events · next scan 06:00 tomorrow']
+  ];
+  $('console').innerHTML=lines.map(function(l){return '<div><span class="t">'+l[0]+'</span> <span class="'+l[1]+'">'+esc(l[2])+'</span></div>';}).join('');
+  for(var i=0;i<5;i++){ var el=$('ct'+i); if(el) el.textContent=c[i]; }
+}
+var running=false;
+function runScan(){
+  if(running) return; running=true;
+  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  $('runBtn').disabled=true; $('runNote').textContent='Scanning…';
+  $('console').innerHTML=''; renderLoop(0);
+  var c=counts(), src=SOURCES[S.ind], ops=ITEMS.filter(function(it){return it.lens==='Operations';}).sort(function(a,b){return val(b)-val(a);});
+  var list=cardsFor(), now=new Date(), t0=now.getTime();
+  function ts(off){ var d=new Date(t0+off*1000); return d.toTimeString().slice(0,8); }
+  var seq=[];
+  src.forEach(function(s,i){ seq.push([0,'s','reading '+s]); });
+  seq.push([0,'','sensed '+c[0]]);
+  seq.push([1,'','clustered '+c[1]+' into root causes']);
+  seq.push([1,'','evidence pack: '+esc(nm(ops[0]))+' · '+esc(ops[0].sig[S.ind][0])+' '+ops[0].sig[S.ind][1]+' vs '+ops[0].sig[S.ind][2]]);
+  seq.push([1,'','policy check: supply agreements, Sec 43B(h), GST rules, delegation of authority']);
+  seq.push([2,'y','valued '+c[2]+' · confidence band applied for data quality']);
+  list.slice(0,3).forEach(function(x){ seq.push([2,'y','  '+fmt(x.v)+' · '+x.c.t(x.v).slice(0,70)]); });
+  list.forEach(function(x){ var m=modeOf(x); seq.push([3, m==='auto'?'g':'', (m==='auto'?'auto-executed: ':(m==='decide'?'escalated to leadership: ':'sent for approval: '))+x.c.act.slice(0,64)+(x.c.act.length>64?'…':'')+' → '+x.c.owner]); });
+  seq.push([4,'g','watching source events to verify; model feedback queued']);
+  var i=0, step=0, delay=reduce?0:260;
+  function tick(){
+    if(i>=seq.length){ renderLoop(null); for(var k=0;k<5;k++) $('ct'+k).textContent=c[k]; running=false; $('runBtn').disabled=false; $('runNote').textContent='Scan complete · '+ts(seq.length*.26); S.status={}; renderCards(); renderLedger(); renderBrief(renderHero()); return; }
+    var s=seq[i];
+    if(s[0]!==step){ var prev=$('step'+step); if(prev){prev.classList.remove('on');prev.classList.add('done');} $('ct'+step).textContent=c[step]; step=s[0]; $('step'+step).classList.add('on'); }
+    var con=$('console'); var div=document.createElement('div'); div.innerHTML='<span class="t">'+ts(i*.26)+'</span> <span class="'+s[1]+'">'+s[2]+'</span>'; con.appendChild(div); con.scrollTop=con.scrollHeight;
+    i++; setTimeout(tick, delay);
+  }
+  tick();
+}
+
+// ----- cards
+var FILTERS=[['all','All'],['approve','Needs approval'],['auto','Auto-executed'],['decide','Leadership decision'],['ops','Operations'],['fin','Finance']];
+function renderFilters(){
+  $('filters').innerHTML=FILTERS.map(function(f){return '<button type="button" data-f="'+f[0]+'" aria-pressed="'+(S.filter===f[0])+'">'+f[1]+'</button>';}).join('');
+}
+function renderCards(){
+  var list=cardsFor();
+  list.forEach(function(x,i){ x.rank=i+1; if(!S.status[x.key]) S.status[x.key]= modeOf(x)==='auto' ? 'actioned' : 'open'; });
+  var shown=list.filter(function(x){
+    var m=modeOf(x), lens=ITEM[x.c.item].lens;
+    if(S.filter==='all') return true;
+    if(S.filter==='ops') return lens==='Operations';
+    if(S.filter==='fin') return lens!=='Operations';
+    return m===S.filter;
+  });
+  $('cards').innerHTML=shown.map(function(x){
+    var it=ITEM[x.c.item], m=modeOf(x), st=S.status[x.key];
+    var sev=x.rank<=3?'sev1':(m==='decide'?'sev3':'');
+    var impN=IMPACTS.filter(function(i){return i.k===it.imp;})[0].n;
+    var modeH = m==='auto'?'<span class="mode" style="color:var(--good)"><i class="dot" style="background:var(--good)"></i>Auto · within ₹'+S.limitL+' L</span>'
+      : m==='decide'?'<span class="mode" style="color:var(--info)"><i class="dot" style="background:var(--info)"></i>Leadership decision</span>'
+      : '<span class="mode" style="color:var(--warn)"><i class="dot" style="background:var(--warn)"></i>Needs approval</span>';
+    var stH;
+    if(st==='verified') stH='<span class="st ok">✓ Verified: '+esc(x.c.ver)+'</span>';
+    else if(st==='actioned') stH='<span class="st pend">Actioned · awaiting source event</span>';
+    else if(st==='rejected') stH='<span class="st rej">Rejected · agent will learn from this</span>';
+    else stH='<div class="acts"><button type="button" class="btn sm" data-act="ok" data-k="'+x.key+'">'+(m==='decide'?'Approve':'Approve action')+'</button><button type="button" class="btn sm ghost" data-act="no" data-k="'+x.key+'">Reject</button></div>';
+    return '<article class="card '+sev+'">'+
+      '<div class="card-top"><div><div class="rank">#'+x.rank+' · '+esc(x.c.src)+'</div></div><div class="val num">'+fmt(x.v)+'<small>'+(it.imp==='wc'?'cash · annualised':'a year')+'</small></div></div>'+
+      '<h3>'+esc(x.c.t(x.v))+'</h3>'+
+      '<div class="tags"><span class="chip'+(it.lens==='Operations'?' new':'')+'">'+it.lens+'</span><span class="chip">'+impN+'</span></div>'+
+      '<p class="why">'+esc(x.c.why)+'</p>'+
+      '<ul class="ev">'+x.c.ev.map(function(e){return '<li>'+esc(e)+'</li>';}).join('')+'</ul>'+
+      '<div class="doit"><div class="h">Next-best action</div>'+esc(x.c.act)+'</div>'+
+      '<div class="meta"><span>Owner <b>'+esc(x.c.owner)+'</b></span><span>SLA <b>'+esc(x.c.sla)+'</b></span></div>'+
+      '<div class="foot">'+modeH+stH+'</div></article>';
+  }).join('') || '<p class="note">No exceptions in this view.</p>';
+  // auto-executed cards verify after a short wait
+  list.forEach(function(x){ if(S.status[x.key]==='actioned') scheduleVerify(x.key); });
+}
+var timers={};
+function scheduleVerify(key){
+  if(timers[key]) return;
+  timers[key]=setTimeout(function(){ delete timers[key]; if(S.status[key]==='actioned'){ S.status[key]='verified'; renderCards(); renderLedger(); } }, 2600+Math.random()*2400);
+}
+function renderLedger(){
+  var list=cardsFor(), id=0, ac=0, ve=0;
+  list.forEach(function(x){ var st=S.status[x.key]; id+=x.v; if(st==='actioned'||st==='verified') ac+=x.v; if(st==='verified') ve+=x.v; });
+  $('lgId').textContent=fmt(id); $('lgAc').textContent=fmt(ac); $('lgVe').textContent=fmt(ve);
+  $('lgIdB').style.width='100%'; $('lgAcB').style.width=(id?ac/id*100:0)+'%'; $('lgVeB').style.width=(id?ve/id*100:0)+'%';
+}
+
+// ----- wiring
+function renderInd(){
+  $('indSeg').innerHTML=IK.map(function(k){return '<button type="button" data-ind="'+k+'" aria-pressed="'+(S.ind===k)+'">'+IND[k].name+'</button>';}).join('');
+}
+function renderSources(){ $('sources').innerHTML=SOURCES[S.ind].map(function(s){return '<span class="chip">'+esc(s)+'</span>';}).join(''); }
+function renderAll(){
+  Object.keys(timers).forEach(function(k){clearTimeout(timers[k]);}); timers={};
+  $('revOut').textContent='₹'+S.rev.toLocaleString('en-IN')+' Cr';
+  $('limitOut').textContent='₹'+S.limitL+' L';
+  var t=renderHero(); renderMatrix(); renderOps(); renderKT();
+  if(!running){ renderLoop(null); staticConsole(); }
+  renderSources(); renderFilters(); renderCards(); renderLedger(); renderBrief(t);
+}
+
+$('indSeg').addEventListener('click',function(e){ var b=e.target.closest('[data-ind]'); if(!b) return; S.ind=b.dataset.ind; S.rev=IND[S.ind].rev; $('revRange').value=toPos(S.rev); S.status={}; S.cell=null; renderInd(); renderAll(); });
+$('revRange').addEventListener('input',function(){ S.rev=toRev(+this.value); S.status={}; renderAll(); });
+$('limitRange').addEventListener('input',function(){ S.limitL=+this.value; S.status={}; renderAll(); });
+$('mx').addEventListener('click',function(e){ var b=e.target.closest('[data-cell]'); if(!b) return; var k=b.dataset.cell; S.cell=(k===''||S.cell===k)?null:k; renderMatrix(); });
+$('drvReset').addEventListener('click',function(){ S.cell=null; renderMatrix(); });
+$('filters').addEventListener('click',function(e){ var b=e.target.closest('[data-f]'); if(!b) return; S.filter=b.dataset.f; renderFilters(); renderCards(); });
+$('cards').addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]'); if(!b) return;
+  var k=b.dataset.k; S.status[k]= b.dataset.act==='ok' ? 'actioned' : 'rejected';
+  renderCards(); renderLedger(); renderBrief(renderHero());
+});
+$('runBtn').addEventListener('click',runScan);
+
+$('revRange').value=toPos(S.rev);
+renderInd(); renderAll();
+})();
+</script>
+</body>
+</html>
