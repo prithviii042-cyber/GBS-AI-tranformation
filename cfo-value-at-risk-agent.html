@@ -139,6 +139,27 @@ select.sel{border:1px solid var(--line-2);background:var(--surface);border-radiu
 .kpi.hero .v{color:var(--y)}
 .kpi svg{display:block;width:100%;height:30px;margin-top:6px}
 
+/* Category hero */
+.vhero{display:grid;gap:16px}
+.vtop{display:flex;flex-wrap:wrap;gap:16px 32px;align-items:flex-end}
+.vtop .big{font-family:var(--f-display);font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1}
+.vtop .mini{display:flex;flex-wrap:wrap;gap:12px 28px;margin-left:auto}
+.vtop .mini div{min-width:0}
+.vtop .mini b{display:block;font-family:var(--f-display);font-size:20px;font-weight:800}
+.vtop .mini span{font-size:12px;color:var(--muted)}
+.stackbar{display:flex;height:16px;border-radius:5px;overflow:hidden;gap:2px;background:var(--surface-2)}
+.stackbar span{display:block;height:100%;transition:width .5s}
+.cats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:10px}
+.cat{border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface);text-align:left;min-width:0;display:grid;gap:4px;align-content:start;transition:border-color .15s,transform .15s}
+.cat:hover{border-color:var(--ink-2);transform:translateY(-1px)}
+.cat .sw{width:22px;height:5px;border-radius:3px}
+.cat .nm{font-size:12.5px;font-weight:700;margin-top:4px}
+.cat .vv{font-family:var(--f-display);font-size:22px;font-weight:800;line-height:1.1}
+.cat .pc{font-size:12px;color:var(--muted)}
+.cat .tp{font-size:11.5px;color:var(--muted);border-top:1px solid var(--line);padding-top:6px;margin-top:4px;line-height:1.35}
+.cat .op{font-size:11.5px;font-weight:600}
+@media (max-width:1180px){.cats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){.cats{grid-template-columns:repeat(2,minmax(0,1fr))}.vtop .big{font-size:36px}.vtop .mini{margin-left:0}}
 /* Brief */
 .brief{position:relative}
 .brief .txt{font-size:15px;line-height:1.65;color:var(--ink-2);max-width:80ch;min-height:76px}
@@ -166,12 +187,12 @@ select.sel{border:1px solid var(--line-2);background:var(--surface);border-radiu
 .hrow .v{font-weight:700;font-size:13.5px;text-align:right;white-space:nowrap}
 
 /* Treemap */
-.tm{position:relative;width:100%;aspect-ratio:16/8.5;max-width:100%;border-radius:10px;overflow:hidden;background:var(--surface-2)}
+.tm{position:relative;width:100%;aspect-ratio:16/9.5;max-width:100%;border-radius:10px;overflow:hidden;background:var(--surface-2)}
 .tile{position:absolute;border:2px solid var(--surface);border-radius:6px;padding:8px 9px;overflow:hidden;cursor:pointer;transition:filter .15s;text-align:left}
 .tile:hover{filter:brightness(1.06)}
 .tile.sel{outline:3px solid var(--ink);outline-offset:-3px}
 .tile b{display:block;font-size:12px;font-weight:600;line-height:1.25}
-.tile span{display:block;font-family:var(--f-display);font-weight:800;font-size:16px;margin-top:2px}
+.tile span{display:block;font-family:var(--f-display);font-weight:800;font-size:16px;margin-bottom:3px}
 .tile.ops{background:var(--y);color:var(--y-ink)}
 .tile.fin{background:var(--fin);color:#fff}
 .tile.small b{display:none}
@@ -405,34 +426,45 @@ const LENSES=["Controls","Compliance","Close","Operations"];
 const IMPACTS=[["bl","Bottom line"],["wc","Working capital"],["pt","Penalties & tax"],["rn","Reported numbers"],["oc","Operating cost"]];
 // bp = annual expected loss, basis points of revenue: [auto, fmcg, pharma, process]
 const LEVERS=[
- {id:"dup",lens:"Controls",imp:"bl",bp:[6,5,4,4],rec:.75,n:"Duplicate or diverted payments",agent:"Payables",src:"SAP FI-AP, bank file"},
- {id:"price",lens:"Controls",imp:"bl",bp:[8,18,6,5],rec:.6,n:"Pricing, scheme and discount leakage",ns:{fmcg:"Trade scheme and discount leakage"},agent:"Payables",src:"SAP SD, scheme master"},
- {id:"claims",lens:"Controls",imp:"bl",bp:[7,14,5,3],rec:.6,n:"Dealer claims and credit notes",ns:{fmcg:"Distributor claims and credit notes",pharma:"Stockist claims and credit notes"},agent:"Payables",src:"DMS, SAP SD"},
- {id:"adv",lens:"Controls",imp:"wc",bp:[5,4,4,6],rec:.7,n:"Vendor advances idle over 6 months",agent:"Payables",src:"SAP FI advance ageing"},
- {id:"itc",lens:"Compliance",imp:"wc",bp:[8,7,6,9],rec:.8,n:"Blocked or unclaimed GST input credit",agent:"Tax",src:"GSTN 2B, SAP"},
- {id:"msme",lens:"Compliance",imp:"pt",bp:[4,4,3,3],rec:.85,n:"MSME 43B(h) deduction at risk",agent:"Tax",src:"Udyam, payment runs"},
- {id:"gstpen",lens:"Compliance",imp:"pt",bp:[6,6,5,7],rec:.7,n:"GST / TDS interest, penalty, ITC reversal",agent:"Tax",src:"GSTN, TRACES, notices"},
- {id:"grir",lens:"Close",imp:"wc",bp:[6,5,5,6],rec:.6,n:"GR/IR, bank and suspense ageing",agent:"Close",src:"SAP MM / FI"},
- {id:"recv",lens:"Close",imp:"wc",bp:[9,8,10,7],rec:.6,n:"Unapplied receipts and overdue debtors",agent:"Close",src:"SAP FI-AR, bank"},
- {id:"jnl",lens:"Close",imp:"rn",bp:[11,9,10,15],rec:.55,n:"Journals, cut-off and CWIP gaps",agent:"Close",src:"SAP GL, AA, EPM"},
- {id:"oee",lens:"Operations",imp:"oc",bp:[35,22,30,45],rec:.35,n:"Plant utilisation and OEE gap",ns:{fmcg:"Line and co-packer utilisation",pharma:"Packing line OEE and changeovers",process:"Kiln / mill downtime and utilisation"},agent:"Plant",src:"MES, plant historian",
+ {id:"dup",lens:"Controls",imp:"bl",bp:[8,7,6,6],rec:.75,n:"Duplicate or diverted payments",agent:"Payables",src:"SAP FI-AP, bank file"},
+ {id:"price",lens:"Controls",imp:"bl",bp:[14,26,10,9],rec:.6,n:"Pricing, scheme and discount leakage",ns:{fmcg:"Trade scheme and discount leakage"},agent:"Payables",src:"SAP SD, scheme master"},
+ {id:"claims",lens:"Controls",imp:"bl",bp:[12,20,9,6],rec:.6,n:"Dealer claims and credit notes",ns:{fmcg:"Distributor claims and credit notes",pharma:"Stockist claims and credit notes"},agent:"Payables",src:"DMS, SAP SD"},
+ {id:"adv",lens:"Controls",imp:"wc",bp:[10,8,8,12],rec:.7,n:"Vendor advances idle over 6 months",agent:"Payables",src:"SAP FI advance ageing"},
+ {id:"itc",lens:"Compliance",imp:"wc",bp:[16,14,12,18],rec:.8,n:"Blocked or unclaimed GST input credit",agent:"Tax",src:"GSTN 2B, SAP"},
+ {id:"msme",lens:"Compliance",imp:"pt",bp:[8,8,6,6],rec:.85,n:"MSME 43B(h) deduction at risk",agent:"Tax",src:"Udyam, payment runs"},
+ {id:"gstpen",lens:"Compliance",imp:"pt",bp:[12,12,10,14],rec:.7,n:"GST / TDS interest, penalty, ITC reversal",agent:"Tax",src:"GSTN, TRACES, notices"},
+ {id:"grir",lens:"Close",imp:"wc",bp:[10,9,9,10],rec:.6,n:"GR/IR, bank and suspense ageing",agent:"Close",src:"SAP MM / FI"},
+ {id:"recv",lens:"Close",imp:"wc",bp:[18,16,20,14],rec:.6,n:"Unapplied receipts and overdue debtors",agent:"Close",src:"SAP FI-AR, bank"},
+ {id:"jnl",lens:"Close",imp:"rn",bp:[16,14,15,20],rec:.55,n:"Journals, cut-off and CWIP gaps",agent:"Close",src:"SAP GL, AA, EPM"},
+ {id:"oee",lens:"Operations",imp:"oc",bp:[18,12,16,24],rec:.35,n:"Plant utilisation and OEE gap",ns:{fmcg:"Line and co-packer utilisation",pharma:"Packing line OEE and changeovers",process:"Kiln / mill downtime and utilisation"},agent:"Plant",src:"MES, plant historian",
    sig:{auto:["OEE","68%","82%"],fmcg:["Line utilisation","71%","85%"],pharma:["Packing OEE","55%","70%"],process:["Availability","86%","93%"]},f:"(benchmark OEE − actual OEE) × fixed conversion cost"},
- {id:"freight",lens:"Operations",imp:"oc",bp:[28,35,12,40],rec:.5,n:"Freight: premium, detention, part loads",ns:{fmcg:"Secondary freight: part loads, detention",pharma:"Cold-chain and expedited freight",process:"Rake demurrage, port detention, freight"},agent:"Logistics",src:"TMS, carrier invoices, e-way bill",
+ {id:"freight",lens:"Operations",imp:"oc",bp:[14,18,7,20],rec:.5,n:"Freight: premium, detention, part loads",ns:{fmcg:"Secondary freight: part loads, detention",pharma:"Cold-chain and expedited freight",process:"Rake demurrage, port detention, freight"},agent:"Logistics",src:"TMS, carrier invoices, e-way bill",
    sig:{auto:["Premium freight","4.1%","1.5%"],fmcg:["Truck fill","61%","85%"],pharma:["Air share, exports","34%","15%"],process:["Hours over free time","14 h","4 h"]},f:"(actual freight − planned freight) + detention + invoice variance"},
- {id:"adhoc",lens:"Operations",imp:"oc",bp:[22,20,18,20],rec:.6,n:"Ad-hoc contracts and spot buying",agent:"Procurement",src:"Ariba / SAP MM, contracts",
+ {id:"adhoc",lens:"Operations",imp:"oc",bp:[11,10,9,10],rec:.6,n:"Ad-hoc contracts and spot buying",agent:"Procurement",src:"Ariba / SAP MM, contracts",
    sig:{auto:["Spend under contract","73%","92%"],fmcg:["Spend under contract","78%","92%"],pharma:["Spend under contract","70%","90%"],process:["Spend under contract","62%","85%"]},f:"(price paid − best contract price) × off-contract volume"},
- {id:"sourcing",lens:"Operations",imp:"oc",bp:[30,28,25,26],rec:.45,n:"No strategic sourcing or volume leverage",agent:"Procurement",src:"Spend cube, market indices",
+ {id:"sourcing",lens:"Operations",imp:"oc",bp:[15,14,13,13],rec:.45,n:"No strategic sourcing or volume leverage",agent:"Procurement",src:"Spend cube, market indices",
    sig:{auto:["Top-5 vendor share","41%","70%"],fmcg:["Top-5 vendor share","38%","65%"],pharma:["Single-source APIs","46%","20%"],process:["Term share of fuel","40%","60%"]},f:"category spend × price gap closable by consolidation"},
- {id:"inv",lens:"Operations",imp:"wc",bp:[14,16,22,18],rec:.4,n:"Excess and slow-moving inventory",agent:"Plant",src:"SAP MM, WMS",
+ {id:"inv",lens:"Operations",imp:"wc",bp:[10,12,16,12],rec:.4,n:"Excess and slow-moving inventory",agent:"Plant",src:"SAP MM, WMS",
    sig:{auto:["Inventory days","52","38"],fmcg:["Inventory days","41","30"],pharma:["Inventory days","118","85"],process:["Inventory days","64","45"]},f:"(actual days − norm days) × daily COGS"},
- {id:"energy",lens:"Operations",imp:"oc",bp:[10,8,9,35],rec:.4,n:"Energy and utilities above norm",agent:"Plant",src:"Energy meters, tariffs",
+ {id:"energy",lens:"Operations",imp:"oc",bp:[6,5,5,18],rec:.4,n:"Energy and utilities above norm",agent:"Plant",src:"Energy meters, tariffs",
    sig:{auto:["kWh per unit","+11%","norm"],fmcg:["kWh per tonne","+9%","norm"],pharma:["HVAC load","+14%","norm"],process:["Specific power","+9%","norm"]},f:"(actual − norm specific energy) × output × tariff"},
- {id:"quality",lens:"Operations",imp:"oc",bp:[25,8,20,12],rec:.3,n:"Warranty, scrap and rework",ns:{fmcg:"Expiry, damages and returns",pharma:"Batch failures and rework",process:"Yield loss and off-grade"},agent:"Plant",src:"Warranty system, QMS, MES",
+ {id:"quality",lens:"Operations",imp:"oc",bp:[12,5,10,7],rec:.3,n:"Warranty, scrap and rework",ns:{fmcg:"Expiry, damages and returns",pharma:"Batch failures and rework",process:"Yield loss and off-grade"},agent:"Plant",src:"Warranty system, QMS, MES",
    sig:{auto:["Warranty / sales","2.6%","1.8%"],fmcg:["Expiry write-off","1.1%","0.5%"],pharma:["Right first time","91%","98%"],process:["Yield","92.2%","94.0%"]},f:"excess claims / scrap / yield gap × unit cost"},
- {id:"labour",lens:"Operations",imp:"oc",bp:[11,10,9,10],rec:.5,n:"Overtime, contract labour, facilities",agent:"Plant",src:"Drishti time office, IFM",
+ {id:"labour",lens:"Operations",imp:"oc",bp:[6,5,5,6],rec:.5,n:"Overtime, contract labour, facilities",agent:"Plant",src:"Drishti time office, IFM",
    sig:{auto:["Overtime vs plan","+18%","<5%"],fmcg:["Overtime vs plan","+16%","<5%"],pharma:["Overtime vs plan","+12%","<5%"],process:["Overtime vs plan","+15%","<5%"]},f:"(actual − approved OT hours) × loaded rate + facility cost gap"}
 ];
 const LV={}; LEVERS.forEach(l=>LV[l.id]=l);
+const CATS=[
+ {k:"ops",n:"Operations",d:"Plant utilisation, freight, energy, quality, labour",c:"#FFD400",t:"#1B1600",ids:["oee","freight","energy","quality","labour"]},
+ {k:"tax",n:"Compliance & tax",d:"GST credit, MSME 43B(h), TDS, penalties",c:"#3B6FD8",t:"#FFFFFF",ids:["itc","msme","gstpen"]},
+ {k:"wc",n:"Working capital",d:"Receivables, vendor advances, inventory",c:"#1F8F81",t:"#FFFFFF",ids:["recv","adv","inv"]},
+ {k:"ctl",n:"Financial controls",d:"Duplicate payments, pricing, claims",c:"#7A5CC2",t:"#FFFFFF",ids:["dup","price","claims"]},
+ {k:"proc",n:"Procurement",d:"Spot buying, ad-hoc contracts, vendor leverage",c:"#E8833A",t:"#1B1000",ids:["adhoc","sourcing"]},
+ {k:"close",n:"Reporting & close",d:"GR/IR, journals, CWIP, cut-off",c:"#5B6B86",t:"#FFFFFF",ids:["grir","jnl"]}
+];
+const CAT={}; CATS.forEach(c=>c.ids.forEach(id=>CAT[id]=c));
+function catVals(){ return CATS.map(c=>{ const levs=c.ids.map(id=>LV[id]); const v=levs.reduce((a,l)=>a+lval(l),0); const top=levs.slice().sort((a,b)=>lval(b)-lval(a))[0]; const open=visible().filter(i=>CAT[i.lv]===c&&i.status==="open"); return Object.assign({},c,{v,rec:levs.reduce((a,l)=>a+lval(l)*l.rec,0),top,open}); }).sort((a,b)=>b.v-a.v); }
+const catChip=lid=>{const c=CAT[lid]; return `<span class="chip"><span class="d" style="background:${c.c}"></span>${c.n}</span>`;};
 const AGENTS=[
  {k:"Payables",i:"AP",d:"Duplicates, diversions, claims, advances"},
  {k:"Tax",i:"TX",d:"GST credit, MSME 43B(h), TDS, notices"},
@@ -480,7 +512,7 @@ const SHARED=[
   ev:{c:["Supplier","Months missing","Invoices","Status","ITC blocked"],r:[["S-30871","Oct, Nov","96","Active",.28],["S-31204","Oct, Nov","74","Active",.21],["S-29950","Nov","58","Active",.13],["20 others","Oct–Nov","184","Mixed",.38]]},
   opts:[["Hold the GST portion of payments until they file",1,"Reversible; releases automatically on filing"],["Send reminders only",.45,"Past reminders recovered 45%"]],
   steps:["GST portion held on 412 open invoices","Suppliers sent their invoice lists","Indirect tax lead copied"],ver:"Credit visible in GSTR-2B and availed in GSTR-3B",owner:"Indirect tax lead",sla:"7 days"},
- {id:"X-104",lv:"recv",share:.02,kind:"hold",t:v=>`142 customer receipts unapplied for 90+ days: ${fmt(v)}`,
+ {id:"X-104",lv:"recv",share:.01,kind:"hold",t:v=>`142 customer receipts unapplied for 90+ days: ${fmt(v)}`,
   chain:["Overdues overstated","142 receipts sit unapplied for 90+ days","Remittance details arrive by email, not with the bank credit"],
   ev:{c:["Customer group","Receipts","Match confidence","Route","Amount"],r:[["CG-1102","48","0.98","Auto-apply",.36],["CG-1187","39","0.97","Auto-apply",.28],["CG-1340","31","0.96","Auto-apply",.19],["24 receipts","24","< 0.80","Account owner",.17]]},
   opts:[["Auto-apply 118 matches, route 24 to owners",1,"Reversible clearing entries"]],
@@ -600,7 +632,7 @@ const BYIND={
 const HIST=[["29 Nov","Carrier invoice overbilling recovered","freight",.03,"Logistics"],["26 Nov","Rate contract applied to 120 MRO SKUs","adhoc",.05,"Procurement"],["22 Nov","Duplicate payment recovered (credit note)","dup",.03,"Payables"],["18 Nov","Idle vendor advances adjusted against GRNs","adv",.06,"Payables"],["12 Nov","GST input credit reclaimed after supplier filing","itc",.04,"Tax"],["7 Nov","Overtime above plan cut on 2 lines","labour",.05,"Plant"]];
 
 /* ======================= STATE ======================= */
-const S={ind:"auto", view:"today", limitL:50, rules:{hold:true,match:true,debit:false,plan:false,contract:false}, items:[], audit:[], sel:null, selOpt:0, lever:null, opsTab:"plants", sim:{}, revealed:false, running:false, chat:[]};
+const S={cat:null, ind:"auto", view:"today", limitL:50, rules:{hold:true,match:true,debit:false,plan:false,contract:false}, items:[], audit:[], sel:null, selOpt:0, lever:null, opsTab:"plants", sim:{}, revealed:false, running:false, chat:[]};
 let SAMPLE=null, TOOLS_OK=false;
 
 /* ======================= HELPERS ======================= */
@@ -649,7 +681,7 @@ function totals(){
 function sevOf(it,list){ const r=list.indexOf(it); return it.kind==="decide"?"s3":(r<3?"s1":"s2"); }
 
 /* ======================= SHELL ======================= */
-const VIEWS=[["today","Today","Decisions and the agent's brief"],["var","Value at risk","Where the rupees sit, finance and operations"],["ops","Operations","Plants, procurement and logistics"],["agent","Agent at work","How the agent senses, values, acts and proves"],["ledger","Value ledger","Every rupee from identified to verified"],["rules","Guardrails","What the agent may do on its own"]];
+const VIEWS=[["today","Today","Decisions and the agent's brief"],["var","Value at risk","Where the rupees sit, by category and lever"],["ops","Operations","Plants, procurement and logistics"],["agent","Agent at work","How the agent senses, values, acts and proves"],["ledger","Value ledger","Every rupee from identified to verified"],["rules","Guardrails","What the agent may do on its own"]];
 function buildNav(){
   const t=totals();
   $("nav").innerHTML='<div class="ngroup">Workspace</div>'+VIEWS.map(v=>`<a href="#${v[0]}" data-v="${v[0]}" class="${S.view===v[0]?"on":""}">${ic(v[0])}${v[1]}${v[0]==="today"&&t.waiting.length?`<span class="pill">${t.waiting.length}</span>`:""}</a>`).join("").replace('<a href="#agent"','<div class="ngroup">Agent</div><a href="#agent"');
@@ -661,18 +693,20 @@ function refresh(){ buildNav(); RENDER[S.view](); if(S.sel) renderDrawer(); }
 function spark(vals,color){ const w=200,h=30,mx=Math.max(...vals),mn=Math.min(...vals); const p=vals.map((v,i)=>[i/(vals.length-1)*w, h-3-(v-mn)/((mx-mn)||1)*(h-6)]); const d=p.map((q,i)=>(i?"L":"M")+q[0].toFixed(1)+" "+q[1].toFixed(1)).join(" "); const e=p[p.length-1]; return `<svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none" aria-hidden="true"><path d="${d}" fill="none" stroke="${color}" stroke-width="2"/><circle cx="${e[0]}" cy="${e[1]}" r="3" fill="${color}"/></svg>`; }
 function trend(){ const t=totals(); return Array.from({length:13},(_,i)=>t.tot*(1.12-.12*i/12)+t.tot*.015*Math.sin(i*1.7)); }
 function briefText(){
-  const t=totals(), top=LEVERS.filter(l=>l.lens==="Operations").sort((a,b)=>lval(b)-lval(a))[0], auto=visible().filter(i=>modeOf(i)==="auto"), w=t.waiting.slice().sort((a,b)=>b.v-a.v);
-  return `Good morning. Value at risk is <b>${fmt(t.live)}</b> a year, down ${fmt(trend()[0]-t.tot)} over 13 weeks. <b>${Math.round(t.ops/t.tot*100)}%</b> of it sits in operations, led by <b>${esc(lc(lname(top)))}</b> at ${fmt(lval(top))}. Overnight I handled ${auto.length} item${auto.length===1?"":"s"} inside your ₹${S.limitL} L limit. ${w.length?`<b>${w.length} need you</b>, worth ${fmt(t.waitV)}; start with ${esc(lc(w[0].t(w[0].v).split(":")[0]))}.`:"Nothing is waiting for you."}`;
+  const t=totals(), cv=catVals(), top=LEVERS.slice().sort((a,b)=>lval(b)-lval(a))[0], auto=visible().filter(i=>modeOf(i)==="auto"), w=t.waiting.slice().sort((a,b)=>b.v-a.v);
+  return `Good morning. Value at risk is <b>${fmt(t.live)}</b> a year, down ${fmt(trend()[0]-t.tot)} over 13 weeks. The largest share is <b>${esc(cv[0].n.toLowerCase())}</b> at ${fmt(cv[0].v)} (${Math.round(cv[0].v/t.tot*100)}%), then ${esc(cv[1].n.toLowerCase())} (${fmt(cv[1].v)}) and ${esc(cv[2].n.toLowerCase())} (${fmt(cv[2].v)}). The single biggest lever is <b>${esc(lc(lname(top)))}</b> at ${fmt(lval(top))}. Overnight I handled ${auto.length} item${auto.length===1?"":"s"} inside your ₹${S.limitL} L limit. ${w.length?`<b>${w.length} need you</b>, worth ${fmt(t.waitV)}; start with ${esc(lc(w[0].t(w[0].v).split(":")[0]))}.`:"Nothing is waiting for you."}`;
 }
 let briefDone=false;
 function renderToday(){
-  const t=totals(), list=visible().slice().sort((a,b)=>b.v-a.v), waiting=list.filter(i=>i.status==="open"), handled=list.filter(i=>i.status!=="open"), tr=trend();
+  const t=totals(), list=visible().slice().sort((a,b)=>b.v-a.v), waiting=list.filter(i=>i.status==="open"), handled=list.filter(i=>i.status!=="open"), cv=catVals();
   $("v-today").innerHTML=`
-  <div class="kpis">
-    <div class="kpi hero"><div class="l">Value at risk · 12 months <span>±${fmt(t.tot*.05).replace("₹","")}</span></div><div class="v num">${fmt(t.live)}</div><div class="s">${(t.tot/IND[S.ind].rev*100).toFixed(1)}% of revenue · 95% confidence</div>${spark(tr,"#FFD400")}</div>
-    <div class="kpi"><div class="l">In operations <span class="chip y">New lens</span></div><div class="v num">${fmt(t.ops)}</div><div class="s">${Math.round(t.ops/t.tot*100)}% of the total; finance ${fmt(t.fin)}</div></div>
-    <div class="kpi"><div class="l">Waiting for you</div><div class="v num">${waiting.length}<small>${fmt(t.waitV)}</small></div><div class="s">${waiting.filter(i=>i.kind==="decide").length} leadership decision${waiting.filter(i=>i.kind==="decide").length===1?"":"s"}</div></div>
-    <div class="kpi"><div class="l">Verified this month</div><div class="v num" style="color:var(--good)">${fmt(t.verified)}</div><div class="s">Confirmed by a later source event</div></div>
+  <div class="card vhero">
+    <div class="vtop">
+      <div><div class="eyebrow">Value at risk · next 12 months</div><div class="big num" style="margin-top:6px">${fmt(t.live)} <span class="muted" style="font-size:16px;font-weight:600">±${fmt(t.tot*.05).replace("₹","")}</span></div><div class="muted" style="font-size:12.5px;margin-top:6px">${(t.tot/IND[S.ind].rev*100).toFixed(1)}% of revenue · 95% confidence · ${fmt(trend()[0]-t.tot)} lower than 13 weeks ago</div></div>
+      <div class="mini"><div><span>Recoverable in 12 months</span><b class="num">${fmt(t.rec)}</b></div><div><span>Waiting for you</span><b class="num">${waiting.length} · ${fmt(t.waitV)}</b></div><div><span>Verified this month</span><b class="num good">${fmt(t.verified)}</b></div></div>
+    </div>
+    <div class="stackbar" role="img" aria-label="Value at risk split by category">${cv.map(c=>`<span title="${esc(c.n)} ${fmt(c.v)}" style="width:${(c.v/t.tot*100).toFixed(2)}%;background:${c.c}"></span>`).join("")}</div>
+    <div class="cats">${cv.map(c=>`<button type="button" class="cat" data-cat="${c.k}"><span class="sw" style="background:${c.c}"></span><span class="nm">${esc(c.n)}</span><span class="vv num">${fmt(c.v)}</span><span class="pc">${Math.round(c.v/t.tot*100)}% of total · ${fmt(c.rec)} recoverable</span><span class="tp">Top: ${esc(lname(c.top))}</span><span class="op ${c.open.length?"warn":"good"}">${c.open.length?c.open.length+" waiting for you":"Nothing waiting"}</span></button>`).join("")}</div>
   </div>
   <div class="grid gm" style="margin-top:16px">
     <div class="stack">
@@ -701,7 +735,7 @@ function renderToday(){
   const bb=$("btnBrief"); if(bb) bb.onclick=rewriteBrief;
 }
 function typeHTML(el,html){ const plain=html; let i=0; el.classList.add("caret"); const step=()=>{ i=Math.min(plain.length,i+4); let cut=plain.slice(0,i); const open=(cut.match(/<b>/g)||[]).length-(cut.match(/<\/b>/g)||[]).length; if(cut.lastIndexOf("<")>cut.lastIndexOf(">")) cut=cut.slice(0,cut.lastIndexOf("<")); el.innerHTML=cut+(open>0?"</b>":""); if(i<plain.length) setTimeout(step,14); else el.classList.remove("caret"); }; step(); }
-function qrow(it,list){ const m=modeOf(it), l=LV[it.lv]; return `<div class="qrow" data-open="${it.id}" role="button" tabindex="0"><div class="sev ${sevOf(it,list)}"></div><div style="min-width:0"><h4>${esc(it.t(it.v))}${it.isNew?' <span class="chip new">New</span>':""}</h4><div class="m"><span class="chip ${l.lens==="Operations"?"y":"fin"}">${l.agent} agent</span>${m==="decide"?'<span class="chip info"><span class="d"></span>Leadership decision</span>':'<span class="chip warn"><span class="d"></span>Needs approval</span>'}<span>${esc(it.owner)}</span><span>· SLA ${esc(it.sla)}</span></div></div><div class="v num">${fmt(it.v)}<small>${l.imp==="wc"?"cash":"a year"}</small></div></div>`; }
+function qrow(it,list){ const m=modeOf(it), l=LV[it.lv]; return `<div class="qrow" data-open="${it.id}" role="button" tabindex="0"><div class="sev ${sevOf(it,list)}"></div><div style="min-width:0"><h4>${esc(it.t(it.v))}${it.isNew?' <span class="chip new">New</span>':""}</h4><div class="m">${catChip(it.lv)}<span class="chip">${l.agent} agent</span>${m==="decide"?'<span class="chip info"><span class="d"></span>Leadership decision</span>':'<span class="chip warn"><span class="d"></span>Needs approval</span>'}<span>${esc(it.owner)}</span><span>· SLA ${esc(it.sla)}</span></div></div><div class="v num">${fmt(it.v)}<small>${l.imp==="wc"?"cash":"a year"}</small></div></div>`; }
 function stLabel(it){ return ({executed:"Executed · awaiting proof",verified:"✓ Verified",rejected:"Rejected",delegated:"With "+it.owner,running:"Executing…"})[it.status]||"Open"; }
 async function rewriteBrief(){
   if(!SAMPLE) return; const b=$("briefTxt"), btn=$("btnBrief"); btn.disabled=true; b.textContent="Thinking…";
@@ -723,18 +757,18 @@ function squarify(items,W,H){
 }
 function renderVar(){
   const t=totals(), narrow=innerWidth<640, W=narrow?800:1600, H=narrow?1000:850;
-  const tiles=squarify(LEVERS.map(l=>({id:l.id,v:lval(l),l})).sort((a,b)=>b.v-a.v),W,H);
+  const tiles=[]; squarify(catVals().map(c=>({c,v:c.v})),W,H).forEach(ct=>{ squarify(ct.c.ids.map(id=>({id,v:lval(id),l:LV[id]})).sort((a,b)=>b.v-a.v),ct.w,ct.h).forEach(r=>tiles.push(Object.assign(r,{x:r.x+ct.x,y:r.y+ct.y}))); });
   const sel=S.lever?LV[S.lever]:null;
-  const m={}; LENSES.forEach(a=>{m[a]={}; IMPACTS.forEach(b=>m[a][b[0]]=0);}); LEVERS.forEach(l=>m[l.lens][l.imp]+=lval(l)); let mx=0; LENSES.forEach(a=>IMPACTS.forEach(b=>mx=Math.max(mx,m[a][b[0]])));
+  
   $("v-var").innerHTML=`
   <div class="grid gm">
     <div class="card">
-      <div class="card-h"><div><h3>${fmt(t.tot)} at risk across ${LEVERS.length} levers</h3><p>Tile size is rupees. Select a tile for the signal, formula and live exceptions behind it.</p></div><div class="r legend"><span><i style="background:var(--y)"></i>Operations ${fmt(t.ops)}</span><span><i style="background:var(--fin)"></i>Finance ${fmt(t.fin)}</span></div></div>
-      <div class="tm" id="tm">${tiles.map(r=>{const small=r.w/W<.11||r.h/H<.12, tiny=r.w/W<.07||r.h/H<.07; return `<button type="button" class="tile ${r.l.lens==="Operations"?"ops":"fin"} ${small?"small":""} ${tiny?"tiny":""} ${S.lever===r.id?"sel":""}" data-lever="${r.id}" style="left:${(r.x/W*100).toFixed(3)}%;top:${(r.y/H*100).toFixed(3)}%;width:${(r.w/W*100).toFixed(3)}%;height:${(r.h/H*100).toFixed(3)}%" aria-label="${esc(lname(r.l))}: ${fmt(r.v)}"><b>${esc(lname(r.l))}</b><span class="num">${tiny?fmt(r.v).replace(" Cr",""):fmt(r.v)}</span></button>`;}).join("")}</div>
+      <div class="card-h"><div><h3>${fmt(t.tot)} at risk across ${CATS.length} categories and ${LEVERS.length} levers</h3><p>Tile size is rupees, colour is category. Select a tile for the signal, formula and live exceptions behind it.</p></div></div><div class="legend" style="margin:-4px 0 12px">${catVals().map(c=>`<span><i style="background:${c.c}"></i>${esc(c.n)} ${fmt(c.v)}</span>`).join("")}</div>
+      <div class="tm" id="tm">${tiles.map(r=>{const small=r.w/W<.11||r.h/H<.12, tiny=r.w/W<.07||r.h/H<.07; return `<button type="button" class="tile ${small?"small":""} ${tiny?"tiny":""} ${S.lever===r.id?"sel":""}" data-lever="${r.id}" style="background:${CAT[r.id].c};color:${CAT[r.id].t};opacity:${S.cat&&CAT[r.id].k!==S.cat?.25:1};left:${(r.x/W*100).toFixed(3)}%;top:${(r.y/H*100).toFixed(3)}%;width:${(r.w/W*100).toFixed(3)}%;height:${(r.h/H*100).toFixed(3)}%" aria-label="${esc(lname(r.l))}: ${fmt(r.v)}"><span class="num">${tiny?fmt(r.v).replace(" Cr",""):fmt(r.v)}</span><b>${esc(lname(r.l))}</b></button>`;}).join("")}</div>
     </div>
-    <div class="card" id="lvDetail">${sel?leverDetail(sel):`<div class="card-h"><div><h3>How the number adds up</h3><p>Every exception counts once: one lens (who clears it), one impact (where it lands).</p></div></div>
-      <div class="tbl-wrap"><table class="mx num"><thead><tr><th>₹ Cr</th>${IMPACTS.map(b=>`<th class="n">${b[1].replace(" & ","&nbsp;&amp; ")}</th>`).join("")}</tr></thead><tbody>${LENSES.map(a=>`<tr><td style="font-weight:600">${a}</td>${IMPACTS.map(b=>{const v=m[a][b[0]], al=v?(.1+.85*Math.sqrt(v/mx)):0; return `<td class="c" style="background:${v?`rgba(255,212,0,${al.toFixed(2)})`:"transparent"};color:${al>.5?"#1B1600":"var(--ink)"}">${v?Math.round(v):"·"}</td>`;}).join("")}</tr>`).join("")}</tbody></table></div>
-      <p class="muted" style="font-size:12.5px;margin:12px 0 0">Cash tied up (working capital) is a balance-sheet release, not a loss; only its carrying cost hits profit. Rupee values are computed in governed SQL on source data, never by the language model.</p>`}
+    <div class="card" id="lvDetail">${sel?leverDetail(sel):`<div class="card-h"><div><h3>By category</h3><p>Select a category to highlight it on the map</p></div>${S.cat?'<div class="r"><button class="btn sm ghost" data-cat="" type="button">Show all</button></div>':""}</div>
+      ${catVals().map((c,_,a)=>`<div class="hrow" data-cat="${c.k}" style="${S.cat&&S.cat!==c.k?"opacity:.45":""}"><div><b><i style="display:inline-block;width:10px;height:10px;border-radius:3px;background:${c.c};margin-right:8px"></i>${esc(c.n)}</b><span>${esc(c.d)} · ${fmt(c.rec)} recoverable · ${c.open.length} waiting</span><div style="height:6px;background:var(--surface-2);border-radius:3px;margin-top:6px"><div style="height:100%;width:${(c.v/a[0].v*100).toFixed(1)}%;background:${c.c};border-radius:3px"></div></div></div><div class="v num">${fmt(c.v)}<span style="display:block;font-weight:500">${Math.round(c.v/t.tot*100)}%</span></div></div>`).join("")}
+      <p class="muted" style="font-size:12.5px;margin:12px 0 0">Each exception counts once, in one category. Working capital is cash tied up: releasing it improves the balance sheet and only its carrying cost hits profit. Rupee values are computed in governed SQL on source data, never by the language model.</p>`}
     </div>
   </div>
   <div class="card" style="margin-top:16px">
@@ -744,7 +778,7 @@ function renderVar(){
 }
 function leverDetail(l){
   const v=lval(l), s=l.sig?l.sig[S.ind]:null, ex=visible().filter(i=>i.lv===l.id);
-  return `<div class="card-h"><div><span class="chip ${l.lens==="Operations"?"y":"fin"}">${l.lens} · ${l.agent} agent</span><h3 style="margin-top:8px;font-size:18px">${esc(lname(l))}</h3></div><div class="r"><button class="btn sm ghost" id="lvClose" type="button">Back to matrix</button></div></div>
+  return `<div class="card-h"><div>${catChip(l.id)}<span class="chip">${l.agent} agent</span><h3 style="margin-top:8px;font-size:18px">${esc(lname(l))}</h3></div><div class="r"><button class="btn sm ghost" id="lvClose" type="button">Back to matrix</button></div></div>
    <div style="font-family:var(--f-display);font-size:32px;font-weight:800">${fmt(v)} <span class="muted" style="font-size:14px;font-weight:600">a year · ${fmt(v*l.rec)} recoverable</span></div>
    ${s?`<div class="lv-sig"><div><span>${esc(s[0])}</span><b class="warn">${esc(s[1])}</b></div><div><span>Benchmark</span><b>${esc(s[2])}</b></div><div><span>Recoverable</span><b>${Math.round(l.rec*100)}%</b></div></div><div class="formula">${esc(l.f)}</div>`:`<p class="muted" style="font-size:13px">Expected loss = exposure × probability of failure × severity, from ${esc(l.src)}.</p>`}
    <div class="sh" style="margin-top:16px"><h2>Live exceptions</h2></div>
@@ -814,7 +848,7 @@ function renderAgent(){
   $("runInline").onclick=runScan;
 }
 function line(t,cls,msg){ return `<div class="l"><span class="t">${t}</span> <span class="${cls}">${esc(msg)}</span></div>`; }
-function defaultLog(){ const t=totals(); return [line("06:00:01","s","Scan started · "+SOURCES[S.ind].length+" sources"),line("06:03:48","","Sensed "+(4.2*IND[S.ind].rev/25000).toFixed(1)+"M events across finance and operations"),line("06:04:20","","Raised "+Math.round(3100*Math.pow(IND[S.ind].rev/25000,.6)).toLocaleString("en-IN")+" exceptions; explained top 400 with evidence"),line("06:04:41","ag","Valued "+fmt(t.tot)+" · "+Math.round(t.ops/t.tot*100)+"% operational"),line("06:05:02","ok","Executed "+visible().filter(i=>modeOf(i)==="auto").length+" reversible actions within ₹"+S.limitL+" L"),line("06:05:03","","Routed "+visible().filter(i=>modeOf(i)!=="auto").length+" decisions to owners and the CFO")].join(""); }
+function defaultLog(){ const t=totals(); return [line("06:00:01","s","Scan started · "+SOURCES[S.ind].length+" sources"),line("06:03:48","","Sensed "+(4.2*IND[S.ind].rev/25000).toFixed(1)+"M events across finance and operations"),line("06:04:20","","Raised "+Math.round(3100*Math.pow(IND[S.ind].rev/25000,.6)).toLocaleString("en-IN")+" exceptions; explained top 400 with evidence"),line("06:04:41","ag","Valued "+fmt(t.tot)+" across "+CATS.length+" categories · largest: "+catVals()[0].n.toLowerCase()),line("06:05:02","ok","Executed "+visible().filter(i=>modeOf(i)==="auto").length+" reversible actions within ₹"+S.limitL+" L"),line("06:05:03","","Routed "+visible().filter(i=>modeOf(i)!=="auto").length+" decisions to owners and the CFO")].join(""); }
 function runScan(){
   if(S.running) return; S.running=true; go("agent");
   const con=$("console"), t0=Date.now(); con.innerHTML=""; S.log="";
@@ -876,7 +910,7 @@ function renderDrawer(){
   const cell=(c,j,row)=>typeof c==="number"&&j===row.length-1?`<td class="n num" style="font-weight:700">${fmt(it.v*c)}</td>`:`<td>${esc(c)}</td>`;
   const open=it.status==="open";
   $("drawer").innerHTML=`
-  <div class="dh"><div style="min-width:0;flex:1"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="chip ${l.lens==="Operations"?"y":"fin"}">${l.agent} agent</span><span class="chip">${it.id}</span><span class="chip">${l.lens} · ${IMPACTS.find(x=>x[0]===l.imp)[1]}</span></div><h3>${esc(it.t(it.v))}</h3></div><div class="val num">${fmt(it.v)}<small>${l.imp==="wc"?"cash, annualised":"a year"}</small></div><button class="iconbtn" id="dClose" type="button" aria-label="Close">✕</button></div>
+  <div class="dh"><div style="min-width:0;flex:1"><div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px">${catChip(it.lv)}<span class="chip">${l.agent} agent</span><span class="chip">${it.id}</span></div><h3>${esc(it.t(it.v))}</h3></div><div class="val num">${fmt(it.v)}<small>${l.imp==="wc"?"cash, annualised":"a year"}</small></div><button class="iconbtn" id="dClose" type="button" aria-label="Close">✕</button></div>
   <div class="db">
     <div class="lifecycle">${["Detected","Explained","Valued","Decision","Executed","Verified"].map((x,i)=>`<div class="${i<=li?"on":""}">${x}</div>`).join("")}</div>
     ${statusBanner(it)}
@@ -920,7 +954,7 @@ function runSteps(it,who){
 function scheduleVerify(it){ setTimeout(()=>{ if(it.status!=="executed") return; it.status="verified"; it.verT=now(); const v=it.v*(it.k1??1); S.audit.unshift({d:"Today "+it.verT,t:it.ver,v,who:LV[it.lv].agent+" agent · confirmed by Finance",ev:"Verified by source event",k:"verified",id:it.id}); if(S.sel===it.id) renderDrawer(); refresh(); },reduce?100:4500+Math.random()*3000); }
 
 /* ======================= COPILOT ======================= */
-const SUGG=()=>["Where am I losing the most money in operations?","How much could we have saved last year?","What is driving freight cost?","If OEE improves by 5 points, what is the saving?","Which decisions need me today?","Approve the MSME payment run"];
+const SUGG=()=>["Break down value at risk by category","Where am I losing the most money in operations?","How much could we have saved last year?","What is driving freight cost?","If OEE improves by 5 points, what is the saving?","Which decisions need me today?","Approve the MSME payment run"];
 function openAsk(){ $("ask").classList.add("on"); $("ask").setAttribute("aria-hidden","false"); $("scrim").classList.add("on"); renderChat(); setTimeout(()=>$("askInput").focus(),200); }
 function closeAsk(){ $("ask").classList.remove("on"); $("ask").setAttribute("aria-hidden","true"); if(!$("drawer").classList.contains("on")) $("scrim").classList.remove("on"); }
 function md(s){ return esc(s).replace(/\*\*(.+?)\*\*/g,"<b>$1</b>"); }
@@ -930,8 +964,8 @@ function renderChat(){
     S.chat.map(m=>`<div class="msg ${m.r==="user"?"u":"a"}">${m.r==="user"?esc(m.c):(m.c?md(m.c):'<span class="muted">Thinking…</span>')}${m.tools?`<span class="tool">${esc(m.tools)}</span>`:""}</div>`).join("");
   b.scrollTop=1e9;
 }
-function ctxSummary(){ const t=totals(); return {company:IND[S.ind].co,industry:IND[S.ind].name,revenue_cr:IND[S.ind].rev,value_at_risk_cr:+t.live.toFixed(1),operations_cr:+t.ops.toFixed(1),finance_cr:+t.fin.toFixed(1),cash_tied_up_cr:+t.cash.toFixed(1),recoverable_cr:+t.rec.toFixed(1),verified_this_month_cr:+t.verified.toFixed(1),autonomy_limit_lakh:S.limitL,
-  levers:LEVERS.map(l=>({id:l.id,name:lname(l),lens:l.lens,value_cr:+lval(l).toFixed(1),signal:l.sig?l.sig[S.ind].join(" | "):undefined})),
+function ctxSummary(){ const t=totals(); return {company:IND[S.ind].co,industry:IND[S.ind].name,revenue_cr:IND[S.ind].rev,value_at_risk_cr:+t.live.toFixed(1),operations_cr:+t.ops.toFixed(1),finance_cr:+t.fin.toFixed(1),cash_tied_up_cr:+t.cash.toFixed(1),recoverable_cr:+t.rec.toFixed(1),verified_this_month_cr:+t.verified.toFixed(1),categories:catVals().map(c=>({category:c.n,value_cr:+c.v.toFixed(1),recoverable_cr:+c.rec.toFixed(1),waiting:c.open.length})),autonomy_limit_lakh:S.limitL,
+  levers:LEVERS.map(l=>({id:l.id,name:lname(l),category:CAT[l.id].n,value_cr:+lval(l).toFixed(1),signal:l.sig?l.sig[S.ind].join(" | "):undefined})),
   exceptions:visible().map(i=>({id:i.id,title:i.t(i.v),value_cr:+i.v.toFixed(2),status:i.status,mode:modeOf(i),owner:i.owner}))}; }
 function exDetail(id){ const i=S.items.find(x=>x.id===String(id).toUpperCase()); if(!i||(i.late&&!S.revealed)) throw new Error("No exception "+id); return {id:i.id,title:i.t(i.v),value_cr:+i.v.toFixed(2),status:i.status,mode:modeOf(i),owner:i.owner,sla:i.sla,why:{financial:i.chain[0],operational:i.chain[1],root_cause:i.chain[2]},evidence:{columns:i.ev.c,rows:i.ev.r.map(r=>r.map((c,j)=>typeof c==="number"&&j===r.length-1?fmt(i.v*c):c))},options:i.opts.map((o,k)=>({index:k,action:o[0],impact:fmt(i.v*o[1]),note:o[2]}))}; }
 function toolsDef(log){ return [
@@ -964,9 +998,11 @@ function offline(q){
   if(/if |simulat|improv/.test(s)){ const l=/freight/.test(s)?LV.freight:(/contract|procure/.test(s)?LV.adhoc:LV.oee); const sig=l.sig[S.ind]; const gapPts=parseFloat(sig[2])-parseFloat(sig[1]); const pct=/oee/.test(s)&&gapPts>0?Math.min(100,5/gapPts*100):30; const v=lval(l)*pct/100; return `Closing ${Math.round(pct)}% of the ${lc(lname(l))} gap (${sig[0]} ${sig[1]} → ${sig[2]}) saves about **${fmt(v)} a year**, or **+${Math.round(v/IND[S.ind].rev*10000)} bps** of EBITDA margin. Try the simulator in Operations for other levers.`; }
   if(/freight|logist|demurrage|truck/.test(s)){ const d=OPS[S.ind].logi; return `Freight leakage is **${fmt(lval("freight"))} a year**. Biggest drivers:\n\n`+d.map(r=>`• ${r[0]}: ${r[1]} vs ${r[2]} (${fmt(lval("freight")*r[3])})`).join("\n"); }
   if(/procure|contract|spot|sourcing|vendor/.test(s)){ const tot=lval("adhoc")+lval("sourcing"); const c=OPS[S.ind].cats.slice().sort((a,b)=>b[6]-a[6]); return `Procurement leakage is **${fmt(tot)} a year**: ${fmt(lval("adhoc"))} from ad-hoc and spot buying, ${fmt(lval("sourcing"))} from missing volume leverage. Largest: **${c[0][0]}** (${c[0][2]}% under contract, ${c[0][3]} vendors, ${fmt(tot*c[0][6])}).`; }
+  if(/operation/.test(s)){ const c=CATS.find(x=>x.k==="ops"), ls=c.ids.map(id=>LV[id]).sort((a,b)=>lval(b)-lval(a)), v=ls.reduce((p,l)=>p+lval(l),0); return `Operations carries **${fmt(v)}** a year (${Math.round(v/t.tot*100)}% of value at risk), plus ${fmt(lval("adhoc")+lval("sourcing"))} in procurement. Largest operational levers:\n\n`+ls.slice(0,4).map(l=>`• ${lname(l)}: **${fmt(lval(l))}** (${l.sig[S.ind][0]} ${l.sig[S.ind][1]} vs ${l.sig[S.ind][2]})`).join("\n"); }
+  if(/categor|break ?down|split/.test(s)){ const cv=catVals(); return `Value at risk by category:\n\n`+cv.map(c=>`• ${c.n}: **${fmt(c.v)}** (${Math.round(c.v/t.tot*100)}%), ${fmt(c.rec)} recoverable`).join("\n"); }
   if(/plant|oee|utilis|downtime|pune|line/.test(s)){ const p=OPS[S.ind].plants; return `Plant leakage is led by **${IND[S.ind].plants[0]}** at ${p[0].oee}% ${LV.oee.sig[S.ind][0]} vs ${p[0].tgt}% target (${lc(p[0].note)}). Across plants, the utilisation gap costs **${fmt(lval("oee"))} a year** in under-absorbed fixed cost.`; }
   if(/sav|could|missed|last year/.test(s)){ const oc=ops.filter(l=>l.imp==="oc"), m=oc.reduce((a,l)=>a+lval(l)*l.rec,0); return `With realistic action you could have saved **${fmt(m)}** in FY 2025-26, about ${(m/IND[S.ind].rev*100).toFixed(1)}% of revenue. Top three: `+oc.sort((a,b)=>lval(b)*b.rec-lval(a)*a.rec).slice(0,3).map(l=>`${lc(lname(l))} ${fmt(lval(l)*l.rec)}`).join(", ")+"."; }
-  return `Value at risk is **${fmt(t.live)}** a year. **${fmt(t.ops)}** (${Math.round(t.ops/t.tot*100)}%) sits in operations, led by ${lc(lname(ops[0]))} (${fmt(lval(ops[0]))}) and ${lc(lname(ops[1]))} (${fmt(lval(ops[1]))}). Finance leakage is ${fmt(t.fin)}. ${t.waiting.length} decisions need you.`;
+  const cv=catVals(); return `Value at risk is **${fmt(t.live)}** a year, split by category:\n\n`+cv.map(c=>`• ${c.n}: **${fmt(c.v)}** (${Math.round(c.v/t.tot*100)}%), top lever ${lc(lname(c.top))}`).join("\n")+`\n\n${t.waiting.length} decisions need you.`;
 }
 
 /* ======================= WIRING ======================= */
@@ -993,6 +1029,7 @@ function init(){
     const g=e.target.closest("[data-go]"); if(g){ go(g.dataset.go); return; }
     const a=e.target.closest("[data-ask]"); if(a){ openAsk(); ask(a.dataset.ask); return; }
     const n=e.target.closest("[data-v]"); if(n){ e.preventDefault(); go(n.dataset.v); return; }
+    const ct=e.target.closest("[data-cat]"); if(ct){ const k=ct.dataset.cat; S.cat=(k&&S.cat!==k)?k:null; S.lever=null; if(S.view!=="var") go("var"); else renderVar(); return; }
     const lv=e.target.closest("[data-lever]"); if(lv){ S.lever=S.lever===lv.dataset.lever?null:lv.dataset.lever; renderVar(); return; }
     if(e.target.closest("#lvClose")){ S.lever=null; renderVar(); return; }
     const tb=e.target.closest("[data-tab]"); if(tb){ S.opsTab=tb.dataset.tab; renderOps(); return; }
