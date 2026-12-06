@@ -64,3 +64,10 @@ The page is data-driven where it counts — edit these JS arrays near the bottom
 - `USECASES` — the AI use cases (`{dom, t, d, type}`)
 - `PIPE` — the AI-factory pipeline stages · `GATES` / `GUARDS` — transfer gates & guardrails
 - Everything else is plain HTML sections you can edit directly.
+
+## FMCG CXO Insights Cockpit (`cxo-dashboard.html`)
+
+A standalone, offline, light-theme HTML dashboard for CXOs. It links strategy, financials and operations for an illustrative FMCG company ("Company ABC") and includes peer benchmarking.
+Tabs: CXO Summary · Market & Competitive Position · Performance & Peer Benchmark · ROCE Driver Tree (with Monte-Carlo) ·
+Pricing & Profitability simulator · Inventory & Supply Chain (freight and liquidation simulators). Open it in any browser.
+Peer metrics other than revenue and PAT% are indicative and should be validated before external use.

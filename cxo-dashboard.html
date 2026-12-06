@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FMCG CXO Insights Cockpit — Company ABC</title>
+<style>
+:root{
+  --bg:#f5f6f8; --surface:#ffffff; --surface-2:#f9fafb; --line:#e6e8ec; --line-2:#eef0f3;
+  --ink:#16191f; --ink-2:#4b5563; --ink-3:#6b7280; --ink-4:#9aa1ac;
+  --accent:#1f3a8a; --accent-soft:#eef2ff;
+  --s1:#257de0; --s2:#f47230; --s3:#00b894; --s4:#f2a600;
+  --peer:#c5cad3; --prior:#c5cad3;
+  --good:#0aac23; --good-ink:#0b7a1e; --warn:#fbb315; --warn-ink:#9a6700; --serious:#f18a59; --crit:#dc3c3d; --crit-ink:#b42324;
+  --r:14px; --shadow:0 1px 2px rgba(16,24,40,.04),0 1px 3px rgba(16,24,40,.06);
+  font-family:"Inter","Segoe UI",system-ui,-apple-system,Roboto,"Helvetica Neue",Arial,sans-serif;
+  color:var(--ink); background:var(--bg); color-scheme:light;
+}
+*{box-sizing:border-box}
+body{margin:0;font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased}
+.num,.kpi .v,td.n,th.n{font-variant-numeric:tabular-nums}
+
+/* ---------- Header ---------- */
+header{position:sticky;top:0;z-index:20;background:rgba(255,255,255,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.hbar{max-width:1440px;margin:0 auto;padding:14px 28px 0;display:flex;align-items:center;gap:16px;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}
+.mark{width:36px;height:36px;border-radius:10px;background:linear-gradient(135deg,#1f3a8a,#257de0);display:grid;place-items:center;color:#fff;font-weight:700;font-size:13px;letter-spacing:.5px}
+.brand h1{font-size:17px;margin:0;font-weight:650;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--ink-3);font-size:12.5px}
+.hmeta{margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--ink-2)}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:var(--good)}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:6px 12px;font:inherit;font-size:12.5px;color:var(--ink);cursor:pointer}
+.btn:hover{background:var(--surface-2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+nav{max-width:1440px;margin:0 auto;padding:10px 28px 0;display:flex;gap:22px;overflow-x:auto}
+.ngroup{display:flex;flex-direction:column;gap:4px}
+.ngroup small{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--ink-4);font-weight:600;padding-left:2px}
+.ngroup div{display:flex;gap:2px}
+nav button{border:0;background:none;font:inherit;font-size:13.5px;padding:7px 12px 11px;color:var(--ink-3);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap;font-weight:500}
+nav button:hover{color:var(--ink)}
+nav button.on{color:var(--accent);border-bottom-color:var(--accent);font-weight:600}
+
+/* ---------- Layout ---------- */
+main{max-width:1440px;margin:0 auto;padding:22px 28px 60px}
+.page{display:none}
+.page.on{display:block;animation:fade .25s ease}
+@keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.ptitle{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;margin:2px 0 16px;flex-wrap:wrap}
+.ptitle h2{margin:0;font-size:22px;letter-spacing:-.015em;font-weight:650}
+.ptitle p{margin:3px 0 0;color:var(--ink-3);font-size:13px;max-width:820px}
+.grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:16px}
+.c3{grid-column:span 3}.c4{grid-column:span 4}.c5{grid-column:span 5}.c6{grid-column:span 6}.c7{grid-column:span 7}.c8{grid-column:span 8}.c9{grid-column:span 9}.c12{grid-column:span 12}
+@media (max-width:1100px){.c3,.c4{grid-column:span 6}.c5,.c6,.c7,.c8,.c9{grid-column:span 12}}
+@media (max-width:680px){.c3,.c4{grid-column:span 12} main,.hbar,nav{padding-left:14px;padding-right:14px}}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--shadow);padding:16px 18px;min-width:0;display:flex;flex-direction:column}
+.card h3{margin:0;font-size:14px;font-weight:620;letter-spacing:-.005em}
+.card .sub{margin:2px 0 0;color:var(--ink-3);font-size:12px}
+.chd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:10px}
+.chart{width:100%;min-height:40px;flex:1}
+.insight{margin-top:12px;padding:9px 11px;background:var(--surface-2);border:1px solid var(--line-2);border-radius:10px;font-size:12.5px;color:var(--ink-2);display:flex;gap:8px}
+.insight b{color:var(--ink)}
+.insight::before{content:"";flex:0 0 3px;border-radius:2px;background:var(--accent)}
+.src{margin-top:18px;font-size:11.5px;color:var(--ink-4)}
+
+/* ---------- KPI ---------- */
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(158px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:13px 15px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi .l{font-size:12px;color:var(--ink-3);font-weight:500}
+.kpi .v{font-size:25px;font-weight:650;letter-spacing:-.02em;margin:3px 0 4px}
+.kpi .v small{font-size:13px;font-weight:550;color:var(--ink-3);margin-left:3px}
+.kpi .d{font-size:12px;color:var(--ink-3)}
+.kpi .tag{display:block;margin-bottom:2px;font-size:10px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;color:var(--ink-4)}
+.kpi canvas,.kpi svg.spark{position:absolute;right:12px;bottom:12px}
+.pos{color:var(--good-ink)} .neg{color:var(--crit-ink)} .neu{color:var(--ink-3)}
+.dlt{font-weight:600}
+
+/* ---------- Story ---------- */
+.hero{background:linear-gradient(120deg,#ffffff 0%,#f3f6ff 100%);border:1px solid var(--line);border-radius:16px;padding:20px 22px;box-shadow:var(--shadow);display:flex;gap:20px;align-items:center;flex-wrap:wrap}
+.hero .eyebrow{font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:var(--accent);font-weight:650}
+.hero h2{margin:4px 0 6px;font-size:21px;letter-spacing:-.015em;line-height:1.3;max-width:900px}
+.hero p{margin:0;color:var(--ink-2);max-width:900px}
+.cluster-h{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--ink-4);font-weight:650;margin:20px 0 8px}
+.story{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+@media (max-width:1000px){.story{grid-template-columns:1fr}}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:var(--shadow);position:relative}
+.step .n{width:24px;height:24px;border-radius:7px;background:var(--accent-soft);color:var(--accent);display:inline-grid;place-items:center;font-weight:700;font-size:12px;margin-right:8px}
+.step h4{display:flex;align-items:center;margin:0 0 10px;font-size:14px}
+.step ul{margin:0;padding-left:0;list-style:none;display:flex;flex-direction:column;gap:8px}
+.step li{display:flex;gap:8px;font-size:13px;color:var(--ink-2)}
+.step li i{flex:0 0 auto;margin-top:2px;font-style:normal;font-size:11px;width:18px;height:18px;border-radius:5px;display:grid;place-items:center;font-weight:700}
+.i-good{background:#e7f6ea;color:var(--good-ink)} .i-bad{background:#fdeaea;color:var(--crit-ink)} .i-warn{background:#fff4dc;color:var(--warn-ink)}
+.step a{display:inline-block;margin-top:12px;font-size:12.5px;color:var(--accent);text-decoration:none;font-weight:600;cursor:pointer}
+.step::after{content:"→";position:absolute;right:-13px;top:50%;transform:translateY(-50%);color:var(--ink-4);font-size:16px}
+.step:last-child::after{display:none}
+@media (max-width:1000px){.step::after{display:none}}
+
+/* ---------- Tables ---------- */
+table{border-collapse:collapse;width:100%;font-size:12.5px}
+th{text-align:left;color:var(--ink-3);font-weight:600;font-size:11.5px;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap;background:var(--surface)}
+td{padding:7px 8px;border-bottom:1px solid var(--line-2);vertical-align:middle}
+th.n,td.n{text-align:right}
+tr.hl td{background:#f2f7fe;font-weight:600}
+tr.sec td{background:var(--surface-2);font-weight:600;color:var(--ink-2);font-size:11.5px;text-transform:uppercase;letter-spacing:.05em}
+tr.tot td{font-weight:650;border-top:1px solid var(--line)}
+.tscroll{overflow:auto;max-height:420px;border-radius:8px}
+.tscroll thead th{position:sticky;top:0;z-index:1}
+#tblTrans td,#tblLiq td{white-space:nowrap}
+.pill{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;white-space:nowrap}
+.p-good{background:#e7f6ea;color:var(--good-ink)} .p-bad{background:#fdeaea;color:var(--crit-ink)} .p-warn{background:#fff4dc;color:var(--warn-ink)} .p-neu{background:#f1f2f4;color:var(--ink-2)}
+.minibar{height:8px;border-radius:4px;background:var(--line-2);position:relative;min-width:60px}
+.minibar span{position:absolute;top:0;bottom:0;border-radius:4px}
+
+/* ---------- Controls ---------- */
+.seg{display:inline-flex;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;font:inherit;font-size:12.5px;padding:5px 11px;border-radius:7px;color:var(--ink-2);cursor:pointer;white-space:nowrap}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08);font-weight:600}
+.filters{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+.filters label{font-size:12px;color:var(--ink-3);font-weight:500}
+.ctl{display:flex;flex-direction:column;gap:5px;padding:10px 0;border-bottom:1px solid var(--line-2)}
+.ctl:last-child{border-bottom:0}
+.ctl .top{display:flex;justify-content:space-between;font-size:12.5px;color:var(--ink-2)}
+.ctl .top b{color:var(--ink);font-variant-numeric:tabular-nums}
+.ctl .top em{font-style:normal;color:var(--ink-4);font-size:11.5px;margin-left:6px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:4px;border-radius:2px;background:var(--line);outline:none;margin:6px 0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+input[type=range]::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:#fff;border:2px solid var(--accent);cursor:pointer}
+input[type=number]{font:inherit;font-size:13px;border:1px solid var(--line);border-radius:8px;padding:5px 8px;width:110px}
+
+/* ---------- Charts ---------- */
+svg text{font-family:inherit}
+.axis{fill:var(--ink-4);font-size:11px}
+.lbl{fill:var(--ink-2);font-size:12px}
+.lbl.hl,.val.hl{fill:var(--ink);font-weight:650}
+.val{fill:var(--ink-2);font-size:11.5px;font-variant-numeric:tabular-nums}
+line.gl{stroke:var(--line-2);stroke-width:1;shape-rendering:crispEdges}
+.base{stroke:#c9ced6;stroke-width:1;shape-rendering:crispEdges}
+.ref{stroke:var(--ink-3);stroke-width:1;stroke-dasharray:3 3}
+.reflbl{fill:var(--ink-3);font-size:10.5px}
+.delta{font-size:11px;font-weight:650}
+.delta.pos{fill:var(--good-ink)} .delta.neg{fill:var(--crit-ink)}
+.inlbl{fill:#fff;font-size:10.5px;font-weight:600;pointer-events:none}
+.inlbl.dk{fill:var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--ink-2);margin:0 0 8px}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:10px;height:10px;border-radius:3px;display:inline-block}
+.legend i.ln{height:2px;border-radius:1px;width:14px}
+#tip{position:fixed;left:0;top:0;pointer-events:none;opacity:0;transition:opacity .12s;background:#fff;border:1px solid var(--line);box-shadow:0 8px 24px rgba(16,24,40,.12);border-radius:10px;padding:9px 11px;font-size:12px;z-index:100;min-width:140px;max-width:280px;color:var(--ink)}
+#tip .tr{display:flex;align-items:center;gap:7px;margin-top:4px;color:var(--ink-2)}
+#tip .tr b{margin-left:auto;color:var(--ink);padding-left:10px;font-variant-numeric:tabular-nums}
+#tip .tr i{width:9px;height:9px;border-radius:2px;display:inline-block}
+#tip span{color:var(--ink-3)}
+
+/* ---------- Strip (peer position) ---------- */
+.strip{display:grid;grid-template-columns:140px 1fr 112px;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2)}
+.strip:last-child{border-bottom:0}
+.strip .m{font-size:12.5px;color:var(--ink-2)}
+.strip .m small{display:block;color:var(--ink-4);font-size:11px}
+.strip .r{text-align:right;font-size:12px}
+
+/* ---------- Actions ---------- */
+.act{display:grid;grid-template-columns:28px 1fr auto;gap:10px;align-items:start;padding:11px 0;border-bottom:1px solid var(--line-2)}
+.act:last-child{border-bottom:0}
+.act .k{width:26px;height:26px;border-radius:8px;background:var(--accent-soft);color:var(--accent);display:grid;place-items:center;font-weight:700;font-size:12px}
+.act h5{margin:0 0 2px;font-size:13px}
+.act p{margin:0;color:var(--ink-3);font-size:12px}
+.act .val{font-size:13px;font-weight:650;color:var(--ink);text-align:right;white-space:nowrap}
+.act .val small{display:block;font-weight:500;color:var(--ink-4);font-size:11px}
+.alert{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:12.5px;color:var(--ink-2)}
+.alert:last-child{border-bottom:0}
+
+/* ---------- ROCE tree ---------- */
+.tree{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr 1fr;grid-template-rows:repeat(8,auto);column-gap:46px;row-gap:10px;padding:6px 4px}
+.tree svg.lines{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.node{position:relative;z-index:1;background:var(--surface);border:1px solid var(--line);border-radius:11px;padding:8px 11px;box-shadow:var(--shadow);align-self:center}
+.node .nl{font-size:11.5px;color:var(--ink-3);font-weight:500;display:flex;justify-content:space-between;gap:6px}
+.node .nv{font-size:17px;font-weight:650;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.node .nb{font-size:11px;color:var(--ink-4);font-variant-numeric:tabular-nums}
+.node.root{border-color:var(--accent);background:var(--accent-soft)}
+.node.root .nv{font-size:26px;color:var(--accent)}
+.node.lever{border-style:dashed}
+@media (max-width:900px){.tree{grid-template-columns:1fr 1fr;column-gap:20px}.tree svg.lines{display:none}.node{grid-column:auto!important;grid-row:auto!important}}
+
+.statrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:10px;margin-bottom:10px}
+.stat{background:var(--surface-2);border:1px solid var(--line-2);border-radius:10px;padding:8px 10px}
+.stat .l{font-size:11px;color:var(--ink-3)}
+.stat .v{font-size:17px;font-weight:650;font-variant-numeric:tabular-nums}
+
+.methods{margin-top:22px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:4px 18px}
+.methods summary{cursor:pointer;padding:12px 0;font-weight:600;font-size:13px;color:var(--ink-2)}
+.methods div{padding:0 0 14px;font-size:12.5px;color:var(--ink-2)}
+.methods li{margin-bottom:4px}
+
+@media print{
+  header{position:static} nav,.hmeta .btn{display:none}
+  .page{display:block!important;break-after:page} .card,.kpi{box-shadow:none}
+  body{background:#fff}
+}
+</style>
+</head>
+<body>
+<header>
+  <div class="hbar">
+    <div class="brand">
+      <div class="mark">IQ</div>
+      <div><h1>FMCG CXO Insights Cockpit</h1><p>Company ABC · Strategy → Finance → Operations, in one story</p></div>
+    </div>
+    <div class="hmeta">
+      <span class="chip"><span class="dot"></span>Reporting period: FY24 (Apr-23 – Mar-24)</span>
+      <span class="chip">INR · Cr unless stated</span>
+      <button class="btn" onclick="window.print()">Print / PDF</button>
+    </div>
+  </div>
+  <nav id="nav">
+    <div class="ngroup"><small>Executive</small><div><button data-p="summary" class="on">CXO Summary</button></div></div>
+    <div class="ngroup"><small>Strategic IQ</small><div><button data-p="strategy">Market &amp; Competitive Position</button></div></div>
+    <div class="ngroup"><small>Financial IQ</small><div><button data-p="finance">Performance &amp; Peer Benchmark</button><button data-p="roce">ROCE Driver Tree</button><button data-p="pricing">Pricing &amp; Profitability</button></div></div>
+    <div class="ngroup"><small>Operational IQ</small><div><button data-p="ops">Inventory &amp; Supply Chain</button></div></div>
+  </nav>
+</header>
+
+<main>
+<!-- ================= SUMMARY ================= -->
+<section class="page on" id="p-summary">
+  <div class="hero">
+    <div style="flex:1;min-width:300px">
+      <div class="eyebrow">The story in one line</div>
+      <h2>Margins are back at a five-year high, but Company ABC is growing ~2 pts slower than the market, and leaks from Beverages inventory and freight are eating into those gains.</h2>
+      <p>Capital efficiency is a strength (ROCE above the peer median). Growth, EBITDA margin and working capital lag peers. The quickest value sits in operations: aged stock, long freight routes and inventory days.</p>
+    </div>
+  </div>
+
+  <div class="cluster-h">Headline KPIs</div>
+  <div class="kpis" id="sumKpis"></div>
+
+  <div class="cluster-h">How the story stitches together</div>
+  <div class="story">
+    <div class="step"><h4><span class="n">1</span>Where we play: Strategy</h4><ul id="st1"></ul><a data-go="strategy">Open Market &amp; Competitive Position →</a></div>
+    <div class="step"><h4><span class="n">2</span>How we perform: Finance</h4><ul id="st2"></ul><a data-go="finance">Open Performance &amp; Peers →</a></div>
+    <div class="step"><h4><span class="n">3</span>How we operate: Operations</h4><ul id="st3"></ul><a data-go="ops">Open Inventory &amp; Supply Chain →</a></div>
+  </div>
+
+  <div class="grid" style="margin-top:16px">
+    <div class="card c7">
+      <div class="chd"><div><h3>Peer position at a glance</h3><p class="sub">Company ABC (blue) vs 5 listed FMCG peers (grey) · tick = peer median</p></div></div>
+      <div id="strips"></div>
+    </div>
+    <div class="card c5">
+      <div class="chd"><div><h3>Priority actions &amp; value at stake</h3><p class="sub">Sized from the simulators in this cockpit. Change the inputs there and these figures update.</p></div></div>
+      <div id="actions"></div>
+    </div>
+    <div class="card c12">
+      <div class="chd"><div><h3>Watch-list: exceptions needing CXO attention</h3><p class="sub">Rule-based flags against targets and the peer median</p></div></div>
+      <div id="alerts" class="grid" style="gap:0 28px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ================= STRATEGY ================= -->
+<section class="page" id="p-strategy">
+  <div class="ptitle"><div><h2>Market &amp; Competitive Position</h2><p>Where the market is heading, how big the competitors are, and whether Company ABC is gaining or losing ground.</p></div></div>
+  <div class="kpis" id="stKpis"></div>
+  <div class="grid" style="margin-top:16px">
+    <div class="card c6">
+      <div class="chd"><div><h3>Revenue of key FMCG players, FY24</h3><p class="sub">INR Cr · Company ABC highlighted</p></div></div>
+      <div class="chart" id="chPeerRev"></div>
+      <div class="insight"><span>ABC is <b>~1/7th the size of ITC</b> and <b>~60% of Varun Beverages</b>. Scale gaps show up in procurement and distribution costs.</span></div>
+    </div>
+    <div class="card c6">
+      <div class="chd"><div><h3>PAT margin vs peers, FY24</h3><p class="sub">PAT as % of revenue · dashed line = peer median</p></div></div>
+      <div class="chart" id="chPeerPat"></div>
+      <div class="insight"><span>At <b>15.2%</b>, ABC sits <b>~1 pt below the peer median</b>. Excluding ITC (tobacco-led), it is mid-pack.</span></div>
+    </div>
+    <div class="card c6">
+      <div class="chd"><div><h3>Company ABC revenue trend</h3><p class="sub">INR Cr, FY20–FY24</p></div></div>
+      <div class="chart" id="chAbcRev"></div>
+      <div class="chd" style="margin:10px 0 4px"><div><h3 style="font-size:13px">PAT margin trend</h3><p class="sub">% of revenue (separate chart, so there is no misleading dual axis)</p></div></div>
+      <div class="chart" id="chAbcPat"></div>
+    </div>
+    <div class="card c6">
+      <div class="chd"><div><h3>Growth gap: ABC vs industry</h3><p class="sub">Revenue indexed, FY20 = 100 · industry at 7.89% CAGR</p></div></div>
+      <div class="chart" id="chGap"></div>
+      <div class="insight"><span>If ABC had grown at the industry rate, FY24 revenue would be <b id="gapVal"></b> higher. That is the <b>implied share loss</b> to close.</span></div>
+    </div>
+    <div class="card c12">
+      <div class="chd"><div><h3>Market structure &amp; portfolio mix, FY24</h3><p class="sub">Part-to-whole, shown as 100% bars</p></div></div>
+      <div class="chart" id="chMix"></div>
+      <div class="insight"><span>Rural is <b>35%</b> of FMCG demand and ABC is <b>51% Food &amp; Beverages</b>. Beverages margins and the rural distribution reach therefore decide the group outcome (see Financial IQ).</span></div>
+    </div>
+  </div>
+  <div class="src">Sources: Statista, IBEF, company annual reports (as cited in source report). Company ABC is an illustrative entity.</div>
+</section>
+
+<!-- ================= FINANCE ================= -->
+<section class="page" id="p-finance">
+  <div class="ptitle"><div><h2>Performance &amp; Peer Benchmark</h2><p>Beverages business-unit performance (INR Mn) and how Company ABC's financial profile compares with listed peers.</p></div>
+    <div class="seg" id="finYear"><button class="on">FY24 vs FY23</button></div></div>
+  <div class="kpis" id="finKpis"></div>
+
+  <div class="cluster-h">Beverages BU: what moved</div>
+  <div class="grid">
+    <div class="card c6">
+      <div class="chd"><div><h3>Revenue by category</h3><p class="sub">INR Mn · FY23 vs FY24 · YoY change above bars</p></div></div>
+      <div class="legend" id="lgCat"></div>
+      <div class="chart" id="chCatRev"></div>
+    </div>
+    <div class="card c6">
+      <div class="chd"><div><h3>EBITDA margin by category</h3><p class="sub">FY23 → FY24, %</p></div></div>
+      <div class="legend" id="lgEb"></div>
+      <div class="chart" id="chEbitda"></div>
+      <div class="insight"><span><b>Non-carbonated lost 4 pts</b> of margin, the biggest compression. Carbonated and dairy fell ~1.5–2 pts on input inflation.</span></div>
+    </div>
+    <div class="card c5">
+      <div class="chd"><div><h3>Revenue by region</h3><p class="sub">INR Mn · FY23 vs FY24</p></div></div>
+      <div class="legend" id="lgReg"></div>
+      <div class="chart" id="chRegion"></div>
+      <div class="insight"><span>The decline is <b>broad-based (−11% to −13%) in every region</b>. This is a portfolio and pricing issue, not a regional execution issue.</span></div>
+    </div>
+    <div class="card c7">
+      <div class="chd"><div><h3>Cost bridge FY23 → FY24</h3><p class="sub">INR Mn · inflation vs volume impact</p></div>
+        <div class="seg" id="costSeg"><button data-k="total" class="on">Total</button><button data-k="rm">Raw material</button><button data-k="pk">Packaging</button><button data-k="vo">Variable overhead</button></div></div>
+      <div class="chart" id="chBridge"></div>
+      <div class="insight"><span>Costs rose even though volumes fell: <b>inflation added <span id="bridgeInf"></span></b> against a volume saving of only <span id="bridgeVol"></span>.</span></div>
+    </div>
+    <div class="card c12">
+      <div class="chd"><div><h3>Raw-material cost variance, FY24 AC vs FY23</h3><p class="sub">INR Mn · sorted by absolute impact</p></div></div>
+      <div id="tblRm"></div>
+    </div>
+  </div>
+
+  <div class="cluster-h">Company ABC vs peers</div>
+  <div class="grid">
+    <div class="card c7">
+      <div class="chd"><div><h3>Growth vs profitability map</h3><p class="sub">x: revenue CAGR · y: EBITDA margin · bubble = FY24 revenue · dashed lines = peer medians</p></div></div>
+      <div class="chart" id="chScatter"></div>
+      <div class="insight"><span>ABC sits in the <b>low-growth / below-median-margin</b> quadrant. Varun Beverages shows that beverages can deliver both, through scale, distribution and capacity.</span></div>
+    </div>
+    <div class="card c5">
+      <div class="chd"><div><h3>Return on capital employed</h3><p class="sub">ROCE %, FY24 · dashed line = peer median</p></div></div>
+      <div class="chart" id="chRoce"></div>
+      <div class="insight"><span>ABC's <b>44% ROCE beats the median (37%)</b>. Inventory days of 75 vs a median of ~40 are the main drag. See the ROCE Driver Tree.</span></div>
+    </div>
+    <div class="card c12">
+      <div class="chd"><div><h3>Peer benchmark scorecard</h3><p class="sub">FY24 · green = better than peer median, red = worse · click a header to sort</p></div></div>
+      <div id="tblPeers" class="tscroll" style="max-height:none"></div>
+    </div>
+  </div>
+  <div class="src">Peer revenue and PAT% as shown in source report (FY24). Other peer metrics (CAGR, EBITDA%, ROCE, A&amp;P%, inventory and working-capital days) are <b>indicative</b>, rounded from public annual reports, and should be validated before external use. Company ABC and its BU data are illustrative.</div>
+</section>
+
+<!-- ================= ROCE ================= -->
+<section class="page" id="p-roce">
+  <div class="ptitle"><div><h2>ROCE Driver Tree &amp; Simulation</h2><p>Pull the operating and working-capital levers to see how each one flows through to return on capital. A Monte-Carlo run then tests how robust the plan is.</p></div>
+    <div style="display:flex;gap:8px"><button class="btn" id="roceReset">Reset to base</button><button class="btn primary" id="roceTarget">Load "peer-median WC" scenario</button></div></div>
+  <div class="grid">
+    <div class="card c9">
+      <div class="chd"><div><h3>Driver tree: scenario vs base (FY24)</h3><p class="sub">INR Cr · dashed nodes are the levers on the right · Δ shown vs base</p></div></div>
+      <div class="tree" id="tree"><svg class="lines" id="treeLines"></svg></div>
+    </div>
+    <div class="card c3">
+      <div class="chd"><div><h3>Levers</h3><p class="sub">Scenario inputs</p></div></div>
+      <div id="roceCtl"></div>
+    </div>
+    <div class="card c7">
+      <div class="chd"><div><h3>Monte-Carlo ROCE distribution</h3><p class="sub">Uncertainty around the scenario: volume ±3%, price ±2%, COGS ±1.5 pts, A&amp;P ±0.7 pts, opex ±0.8 pts, inventory days ±8 (1σ)</p></div>
+        <div style="display:flex;gap:6px;align-items:center"><label style="font-size:12px;color:var(--ink-3)">Simulations</label><input type="number" id="nSims" value="4593" min="100" max="50000" step="100"><button class="btn" id="runSims">Run</button></div></div>
+      <div class="statrow" id="simStats"></div>
+      <div class="chart" id="chHist"></div>
+    </div>
+    <div class="card c5">
+      <div class="chd"><div><h3>Sensitivity: what moves ROCE most</h3><p class="sub">ROCE % at low / high end of each lever's range, others held at scenario</p></div></div>
+      <div class="legend"><span><i style="background:var(--s1)"></i>Raises ROCE</span><span><i style="background:var(--s2)"></i>Lowers ROCE</span></div>
+      <div class="chart" id="chTornado"></div>
+    </div>
+  </div>
+  <details class="methods"><summary>Method &amp; base assumptions</summary><div><ul>
+    <li>ROCE = EBIT ÷ Capital employed. EBIT = Revenue − COGS − Employee &amp; other opex − A&amp;P − D&amp;A.</li>
+    <li>Capital employed = Net fixed assets + Net working capital (Inventory + Receivables − Payables) + Other net assets (incl. cash) of ₹1,050 Cr.</li>
+    <li>Revenue = ₹9,653 Cr × (1 + volume) × (1 + price/mix). COGS scales with volume only, so price flows straight to margin. Opex and A&amp;P are a % of revenue.</li>
+    <li>Inventory and payable days are measured on COGS. Receivable days on revenue. D&amp;A scales with net fixed assets.</li>
+    <li>The cost structure is illustrative and calibrated to the reported FY24 revenue and PAT margin of Company ABC.</li>
+  </ul></div></details>
+</section>
+
+<!-- ================= PRICING ================= -->
+<section class="page" id="p-pricing">
+  <div class="ptitle"><div><h2>Pricing &amp; Profitability Simulator</h2><p>Unit economics by category: test MRP, discounts, trade schemes and input inflation. Volume responds through the category's price elasticity.</p></div>
+    <div class="seg" id="catSeg"></div></div>
+  <div class="grid">
+    <div class="card c3">
+      <div class="chd"><div><h3>Scenario inputs</h3><p class="sub" id="catNote"></p></div></div>
+      <div class="seg" id="presetSeg" style="margin-bottom:6px"><button data-p="base" class="on">Base</button><button data-p="price">Price +8%</button><button data-p="promo">Promo push</button></div>
+      <div id="priceCtl"></div>
+    </div>
+    <div class="card c9">
+      <div class="kpis" id="priceKpis" style="margin-bottom:14px"></div>
+      <div class="grid" style="gap:16px">
+        <div class="c7" style="min-width:0">
+          <h3 style="font-size:14px;margin:0">Unit economics bridge: scenario</h3><p class="sub" style="margin:2px 0 8px;color:var(--ink-3);font-size:12px">₹ per unit, from MRP down to marginal contribution</p>
+          <div class="chart" id="chUnit"></div>
+        </div>
+        <div class="c5" style="min-width:0">
+          <h3 style="font-size:14px;margin:0">P&amp;L: base vs scenario</h3><p class="sub" style="margin:2px 0 8px;color:var(--ink-3);font-size:12px">Per unit (₹) and total (₹ lakh)</p>
+          <div id="tblPrice"></div>
+        </div>
+      </div>
+    </div>
+    <div class="card c12">
+      <div class="chd"><div><h3>Profit pool heat-map: total contribution change vs base</h3><p class="sub">₹ lakh · rows = MRP change, columns = consumer discount · outlined = current scenario · RM inflation and schemes as set</p></div></div>
+      <div class="chart" id="chHeat"></div>
+      <div class="insight"><span id="heatInsight"></span></div>
+    </div>
+  </div>
+  <details class="methods"><summary>Method</summary><div><ul>
+    <li>Net realisation / unit = MRP × (1 − taxes &amp; channel margin − retailer scheme − consumer discount). The tax &amp; channel share is calibrated per category from the source report.</li>
+    <li>Volume = base volume × (consumer price ÷ base consumer price)<sup>−elasticity</sup>, where consumer price = MRP × (1 − consumer discount).</li>
+    <li>Marginal contribution = Net realisation − (raw material + packing + variable conversion + freight). RM inflation applies to raw and packing material.</li>
+  </ul></div></details>
+</section>
+
+<!-- ================= OPS ================= -->
+<section class="page" id="p-ops">
+  <div class="ptitle"><div><h2>Inventory &amp; Supply Chain</h2><p>Stock health, ageing risk, storage network, freight economics and service levels: the operational root causes behind the financials.</p></div></div>
+  <div class="kpis" id="opsKpis"></div>
+  <div class="filters" style="margin-top:16px"><label>Category</label><div class="seg" id="opsCat"></div></div>
+  <div class="grid">
+    <div class="card c7">
+      <div class="chd"><div><h3>Inventory by ageing bucket &amp; category</h3><p class="sub">Units ('000) · older buckets darker</p></div></div>
+      <div class="legend" id="lgAge"></div>
+      <div class="chart" id="chAge"></div>
+      <div class="insight"><span id="ageInsight"></span></div>
+    </div>
+    <div class="card c5">
+      <div class="chd"><div><h3>Storage network: stock vs capacity</h3><p class="sub">Units ('000) by city of storage · bar = stock, marker = capacity</p></div></div>
+      <div class="chart" id="chCity"></div>
+      <div class="insight"><span><b>Mumbai runs at ~90% utilisation</b> and is replenished from Delhi on the longest lane, while Kolkata and Bangalore have headroom. Rebalancing them cuts both freight and ageing.</span></div>
+    </div>
+    <div class="card c7">
+      <div class="chd"><div><h3>Transportation cost simulation</h3><p class="sub">Inter-depot stock transfers · gross margin after freight · ₹ per unit</p></div></div>
+      <div class="ctl" style="padding-top:0"><div class="top"><span>Freight rate (₹ per km per truck-load)<em>base 38</em></span><b id="kmVal"></b></div><input type="range" id="kmRate" min="20" max="65" step="1" value="38"></div>
+      <div id="tblTrans" class="tscroll"></div>
+      <div class="insight"><span id="transInsight"></span></div>
+    </div>
+    <div class="card c5">
+      <div class="chd"><div><h3>Service levels</h3><p class="sub">FY24 monthly, % · targets dashed</p></div></div>
+      <div class="legend"><span><i class="ln" style="background:var(--s1)"></i>OTIF</span><span><i class="ln" style="background:var(--s2)"></i>Forecast accuracy</span></div>
+      <div class="chart" id="chService"></div>
+      <div class="insight"><span><b>Forecast accuracy (72%) is 8 pts below target.</b> This is the upstream cause of both aged stock and emergency long-haul transfers.</span></div>
+    </div>
+    <div class="card c12">
+      <div class="chd"><div><h3>Ageing-stock liquidation simulator</h3><p class="sub">Stock expiring within 3 months · choose a discount per category and compare against doing nothing (30% sells through, the rest is written off at cost)</p></div></div>
+      <div class="grid" style="gap:16px">
+        <div class="c3" id="liqCtl"></div>
+        <div class="c9" style="min-width:0">
+          <div class="statrow" id="liqStats"></div>
+          <div id="tblLiq" class="tscroll"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <details class="methods"><summary>Method &amp; assumptions</summary><div><ul>
+    <li>Freight / unit = rate (₹/km) × lane distance ÷ units per truck. Calibrated so that ₹38/km reproduces the source report's transfer costs.</li>
+    <li>Liquidation sell-through = 30% + 65% × (1 − e<sup>−k·discount</sup>), where k is the category's markdown response (Dairy 7, Carbonated 5, Non-Carbonated 3, Water 2.2). Unsold stock is written off at landed cost.</li>
+    <li>Service-level series and storage capacity are illustrative additions so the inventory metrics can be read alongside their root causes.</li>
+  </ul></div></details>
+</section>
+</main>
+<div id="tip"></div>
+
+<script>
+/* =====================================================================
+   DATA
+   ===================================================================== */
+const C={abc:'#257de0',peer:'#c5cad3',prior:'#c5cad3',s1:'#257de0',s2:'#f47230',s3:'#00b894',s4:'#f2a600',good:'#0aac23',crit:'#dc3c3d',warn:'#fbb315',ink3:'#6b7280'};
+const PEERS=[
+  {n:'ITC',rev:69481,cagr:9.6,ebitda:37.5,pat:29.4,roce:37,ap:2.5,invd:105,wcd:38},
+  {n:'HUL',rev:59579,cagr:8.9,ebitda:23.8,pat:17.0,roce:27,ap:9.8,invd:32,wcd:-12},
+  {n:'Nestlé India',rev:24275,cagr:10.4,ebitda:24.2,pat:16.2,roce:135,ap:5.2,invd:40,wcd:-8},
+  {n:'Britannia',rev:16983,cagr:8.7,ebitda:18.9,pat:12.6,roce:47,ap:4.0,invd:28,wcd:4},
+  {n:'Varun Beverages',rev:16121,cagr:21.5,ebitda:22.6,pat:13.0,roce:29,ap:1.8,invd:58,wcd:22},
+  {n:'Company ABC',rev:9653,cagr:5.89,ebitda:20.5,pat:15.2,roce:44,ap:9.5,invd:75,wcd:35,abc:true}
+];
+const INDUSTRY_CAGR=7.89;
+const ABC_TREND={y:['FY20','FY21','FY22','FY23','FY24'],rev:[7315,8048,9512,9764,9653],pat:[14.3,14.4,12.9,13.1,15.2]};
+const MIX=[
+  {label:'Indian FMCG by market',parts:[{n:'Urban',v:65},{n:'Rural',v:35}]},
+  {label:'Indian FMCG by segment',parts:[{n:'Food & Beverages',v:52},{n:'Healthcare',v:29},{n:'Household & Personal Care',v:19}]},
+  {label:'Company ABC by segment',parts:[{n:'Food & Beverages',v:51},{n:'Hair Oils',v:21.2},{n:'Personal Care',v:16.5},{n:'Others',v:11.3}]}
+];
+const CATS=['Carbonated','Non-Carbonated','Dairy Based','Packaged Water'];
+const BU={rev23:[70.0,66.0,15.0,12.9],rev24:[62.0,60.4,11.3,10.33],eb23:[10.0,15.0,13.0,5.0],eb24:[8.55,11.0,11.0,5.0],
+  regions:['West','South','North','East'],reg23:[43,42,40,39],reg24:[38,37,35,34]};
+const BRIDGE={total:{py:68,inf:12,vol:-1},rm:{py:34,inf:7.2,vol:-0.5},pk:{py:18,inf:3.5,vol:-0.3},vo:{py:16,inf:1.3,vol:-0.2}};
+const RM=[['Sugar',9.8,12.6],['PET resin',7.4,9.1],['Concentrate',6.2,6.6],['Milk solids',3.9,4.8],['Fruit pulp',3.1,3.6],['Closures',1.5,1.6],['CO₂',1.2,1.3],['Labels',0.9,1.1]];
+
+const AGE_KEYS=['< 30 days','30–60','60–90','90–180','180–365','> 365'];
+const AGE_COLORS=['#84b9f3','#519ced','#257de0','#1b64be','#0f4a96','#0b2a57'];
+const AGE=[{c:'Carbonated',v:[35,0,9,67,22,0]},{c:'Non-Carbonated',v:[26,6,0,46,0,27]},{c:'Dairy Based',v:[7,11,17,0,0,0]},{c:'Packaged Water',v:[18,7,0,4,0,0]}];
+const CITIES=[{n:'Mumbai',s:112,cap:125},{n:'Delhi',s:98,cap:120},{n:'Bangalore',s:51,cap:80},{n:'Kolkata',s:41,cap:70}];
+const TRANS=[
+  {sku:'Cold Drink – 2 L',c:'Carbonated',route:'North → West',from:'Delhi',to:'Mumbai',sp:90,cost:61.5,t38:17.4},
+  {sku:'Cold Drink – 330 ml',c:'Carbonated',route:'North → West',from:'Delhi',to:'Mumbai',sp:38,cost:15.7,t38:11.9},
+  {sku:'Cold Drink – 1 L',c:'Carbonated',route:'North → West',from:'Delhi',to:'Mumbai',sp:70,cost:33.2,t38:11.0},
+  {sku:'Cold Drink 2 – 2 L',c:'Carbonated',route:'North → West',from:'Delhi',to:'Mumbai',sp:90,cost:61.6,t38:14.5},
+  {sku:'Cold Drink 2 – 330 ml',c:'Carbonated',route:'North → West',from:'Delhi',to:'Mumbai',sp:38,cost:23.7,t38:14.0},
+  {sku:'Cold Drink 2 – 1 L',c:'Carbonated',route:'North → West',from:'Delhi',to:'Mumbai',sp:70,cost:33.3,t38:12.0},
+  {sku:'Mango Nectar – 1 L',c:'Non-Carbonated',route:'West → South',from:'Mumbai',to:'Bangalore',sp:85,cost:46.0,t38:9.5},
+  {sku:'Flavoured Milk – 200 ml',c:'Dairy Based',route:'East → North',from:'Kolkata',to:'Delhi',sp:32,cost:18.5,t38:4.2},
+  {sku:'Lassi – 200 ml',c:'Dairy Based',route:'South → West',from:'Bangalore',to:'Mumbai',sp:30,cost:17.0,t38:3.6},
+  {sku:'Packaged Water – 1 L',c:'Packaged Water',route:'North → East',from:'Delhi',to:'Kolkata',sp:14,cost:8.8,t38:3.9}
+];
+const LIQ=[
+  {sku:'Cold Drink – 2 L',c:'Carbonated',sp:90,cost:61,mrp:126,u:6200},
+  {sku:'Cold Drink – 330 ml',c:'Carbonated',sp:38,cost:16,mrp:55,u:4800},
+  {sku:'Cold Drink – 1 L',c:'Carbonated',sp:70,cost:33,mrp:98,u:5100},
+  {sku:'Cold Drink 2 – 2 L',c:'Carbonated',sp:90,cost:62,mrp:126,u:4400},
+  {sku:'Cold Drink 2 – 330 ml',c:'Carbonated',sp:38,cost:24,mrp:53,u:3900},
+  {sku:'Cold Drink 2 – 1 L',c:'Carbonated',sp:70,cost:33,mrp:98,u:3600},
+  {sku:'Cold Drink 2 – 200 ml',c:'Carbonated',sp:20,cost:8,mrp:28,u:2800},
+  {sku:'Cold Drink 2 – 650 ml',c:'Carbonated',sp:40,cost:23,mrp:56,u:2500},
+  {sku:'Cold Drink – 200 ml',c:'Carbonated',sp:20,cost:9,mrp:28,u:2200},
+  {sku:'Mango Nectar – 1 L',c:'Non-Carbonated',sp:85,cost:46,mrp:110,u:3400},
+  {sku:'Flavoured Milk – 200 ml',c:'Dairy Based',sp:32,cost:18.5,mrp:40,u:4100},
+  {sku:'Lassi – 200 ml',c:'Dairy Based',sp:30,cost:17,mrp:38,u:2600},
+  {sku:'Packaged Water – 1 L',c:'Packaged Water',sp:14,cost:8.8,mrp:20,u:1700}
+];
+const SERVICE={m:['Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec','Jan','Feb','Mar'],
+  otif:[93.1,92.4,90.8,89.5,90.2,91.0,88.7,90.9,92.3,91.8,92.6,91.2],fa:[70,71,68,66,69,72,70,73,74,72,75,72]};
+
+const PRICE_CATS={
+  carb:{n:'Carbonated',pack:'1 L PET',vol:159000,mrp:77,tax:31.87,scheme:4.5,disc:15.9,rm:5,pm:8,vc:3,fr:4,e:1.2},
+  noncarb:{n:'Non-Carbonated',pack:'1 L Tetra',vol:120000,mrp:99,tax:24.0,scheme:4.5,disc:12.0,rm:14,pm:9,vc:3,fr:4,e:1.0},
+  dairy:{n:'Dairy Based',pack:'200 ml',vol:100000,mrp:50,tax:22.8,scheme:4.5,disc:10.9,rm:4,pm:3,vc:2,fr:2,e:0.8},
+  water:{n:'Packaged Water',pack:'1 L PET',vol:210000,mrp:20,tax:30.0,scheme:5.0,disc:8.0,rm:0.8,pm:4.2,vc:1.2,fr:2.6,e:1.5}
+};
+
+/* =====================================================================
+   HELPERS
+   ===================================================================== */
+const $=(s,el=document)=>el.querySelector(s);
+const $$=(s,el=document)=>[...el.querySelectorAll(s)];
+const fmt=(v,d=0)=>Number(v).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sgn=(v,d=1,suf='')=>(v>0?'+':v<0?'−':'')+fmt(Math.abs(v),d)+suf;
+const median=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2;};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const NS='http://www.w3.org/2000/svg';
+function S(tag,attrs={},parent){const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);if(parent)parent.appendChild(e);return e;}
+function T(parent,x,y,str,attrs={}){const t=S('text',{x,y,...attrs},parent);t.textContent=str;return t;}
+function svgIn(el,h){el.innerHTML='';const w=Math.max(260,Math.floor(el.clientWidth||600));const svg=S('svg',{viewBox:`0 0 ${w} ${h}`,width:'100%',height:h,role:'img'});el.appendChild(svg);return {svg,w,h};}
+function hbarPath(x0,x1,y,h,r=4){const d=x1>=x0?1:-1,len=Math.abs(x1-x0);r=Math.min(r,h/2,len);if(len<0.5)return '';return `M${x0},${y}L${x1-d*r},${y}Q${x1},${y} ${x1},${y+r}L${x1},${y+h-r}Q${x1},${y+h} ${x1-d*r},${y+h}L${x0},${y+h}Z`;}
+function vbarPath(y0,y1,x,w,r=4){const d=y1<=y0?1:-1,len=Math.abs(y1-y0);r=Math.min(r,w/2,len);if(len<0.5)return '';return `M${x},${y0}L${x},${y1+d*r}Q${x},${y1} ${x+r},${y1}L${x+w-r},${y1}Q${x+w},${y1} ${x+w},${y1+d*r}L${x+w},${y0}Z`;}
+function niceTicks(lo,hi,n=4){if(hi===lo){hi=lo+1;}const span=hi-lo,step0=span/n,mag=Math.pow(10,Math.floor(Math.log10(step0))),err=step0/mag;const step=(err>=7.5?10:err>=3.5?5:err>=1.5?2:1)*mag;const a=Math.floor(lo/step)*step,b=Math.ceil(hi/step)*step;const t=[];for(let v=a;v<=b+step/2;v+=step)t.push(+v.toFixed(10));return t;}
+const tip=$('#tip');
+function moveTip(e){const p=14;const r=tip.getBoundingClientRect();let x=e.clientX+p,y=e.clientY+p;if(x+r.width>innerWidth-8)x=e.clientX-r.width-p;if(y+r.height>innerHeight-8)y=e.clientY-r.height-p;tip.style.transform=`translate(${x}px,${y}px)`;}
+function hover(node,fn){node.style.cursor='default';node.addEventListener('mousemove',e=>{tip.innerHTML=fn();tip.style.opacity=1;moveTip(e);});node.addEventListener('mouseleave',()=>tip.style.opacity=0);}
+const trow=(color,name,val)=>`<div class="tr"><i style="background:${color}"></i>${name}<b>${val}</b></div>`;
+function legend(el,items){el.innerHTML=items.map(([c,n,ln])=>`<span><i class="${ln?'ln':''}" style="background:${c}"></i>${n}</span>`).join('');}
+function kpi({l,v,u='',d='',cls='neu',tag=''}){return `<div class="kpi">${tag?`<span class="tag">${tag}</span>`:''}<div class="l">${l}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="d"><span class="dlt ${cls}">${d}</span></div></div>`;}
+function seg(el,items,on,cb){el.innerHTML=items.map(([k,n])=>`<button data-k="${k}" class="${k===on?'on':''}">${n}</button>`).join('');$$('button',el).forEach(b=>b.onclick=()=>{$$('button',el).forEach(x=>x.classList.remove('on'));b.classList.add('on');cb(b.dataset.k);});}
+function slider(parent,{id,label,min,max,step,value,fmtV,base}){const d=document.createElement('div');d.className='ctl';d.innerHTML=`<div class="top"><span>${label}${base!==undefined?`<em>base ${fmtV(base)}</em>`:''}</span><b id="${id}-v">${fmtV(value)}</b></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}">`;parent.appendChild(d);const inp=$('input',d);inp.addEventListener('input',()=>{$('#'+id+'-v').textContent=fmtV(+inp.value);});return inp;}
+
+/* =====================================================================
+   CHART PRIMITIVES
+   ===================================================================== */
+function hBarChart(el,{data,fmtV=v=>fmt(v),labelW=118,row=30,ref}){
+  const top=ref?20:4,h=top+data.length*row+4;const {svg,w}=svgIn(el,h);
+  const max=Math.max(...data.map(d=>d.value),ref?ref.value:0);const x0=labelW,x1=w-62;const sc=v=>x0+(v/max)*(x1-x0);
+  data.forEach((d,i)=>{const y=top+i*row,bh=row-12;
+    T(svg,x0-10,y+bh/2+4,d.label,{class:'lbl'+(d.hl?' hl':''),'text-anchor':'end'});
+    S('path',{d:hbarPath(x0,sc(d.value),y,bh),fill:d.hl?C.abc:C.peer},svg);
+    T(svg,sc(d.value)+6,y+bh/2+4,fmtV(d.value),{class:'val'+(d.hl?' hl':'')});
+    const hit=S('rect',{x:0,y:y-6,width:w,height:row,fill:'transparent'},svg);
+    hover(hit,()=>`<b>${d.label}</b>${trow(d.hl?C.abc:C.peer,ref?'Value':'',fmtV(d.value))}${ref?`<span>Peer median: ${fmtV(ref.value)}</span>`:''}`);});
+  S('line',{x1:x0,x2:x0,y1:top-4,y2:h-4,class:'base'},svg);
+  if(ref){const x=sc(ref.value);S('line',{x1:x,x2:x,y1:top-6,y2:h-2,class:'ref'},svg);T(svg,x,11,ref.label,{class:'reflbl','text-anchor':'middle'});}
+}
+function groupBarChart(el,{cats,series,fmtV=v=>fmt(v),height=230,showDelta=false,yFmt}){
+  const {svg,w,h}=svgIn(el,height);const m={t:showDelta?26:12,r:6,b:30,l:40};
+  const max=Math.max(...series.flatMap(s=>s.values));const ticks=niceTicks(0,max,4),yMax=ticks.at(-1);
+  const y=v=>m.t+(1-v/yMax)*(h-m.t-m.b);
+  ticks.forEach(t=>{S('line',{x1:m.l,x2:w-m.r,y1:y(t),y2:y(t),class:'gl'},svg);T(svg,m.l-8,y(t)+4,(yFmt||fmtV)(t),{class:'axis','text-anchor':'end'});});
+  const band=(w-m.l-m.r)/cats.length,gw=Math.min(band*.66,series.length*46),bw=(gw-(series.length-1)*2)/series.length;
+  cats.forEach((c,i)=>{const gx=m.l+i*band+(band-gw)/2;
+    series.forEach((se,j)=>{S('path',{d:vbarPath(y(0),y(se.values[i]),gx+j*(bw+2),bw),fill:se.color},svg);});
+    T(svg,m.l+i*band+band/2,h-m.b+18,c,{class:'axis','text-anchor':'middle'});
+    if(showDelta){const a=series[0].values[i],b=series[1].values[i],d=(b-a)/a*100;T(svg,m.l+i*band+band/2,y(Math.max(a,b))-9,(d>=0?'▲ ':'▼ ')+fmt(Math.abs(d),1)+'%',{class:'delta '+(d>=0?'pos':'neg'),'text-anchor':'middle'});}
+    const hit=S('rect',{x:m.l+i*band,y:m.t,width:band,height:h-m.t-m.b,fill:'transparent'},svg);
+    hover(hit,()=>`<b>${c}</b>`+series.map(se=>trow(se.color,se.name,fmtV(se.values[i]))).join('')+(series.length===2?`<span>Change: ${sgn((series[1].values[i]-series[0].values[i])/series[0].values[i]*100,1,'%')}</span>`:''));});
+  S('line',{x1:m.l,x2:w-m.r,y1:y(0),y2:y(0),class:'base'},svg);
+}
+function lineChart(el,{x,series,fmtV=v=>fmt(v),axisF,height=200,lo,hi,refs=[],bars}){
+  const {svg,w,h}=svgIn(el,height);const m={t:14,r:96,b:26,l:44};axisF=axisF||fmtV;
+  const vals=series.flatMap(s=>s.values).concat(refs.map(r=>r.v));let a=lo??Math.min(...vals),b=hi??Math.max(...vals);
+  const ticks=niceTicks(a,b,4);a=ticks[0];b=ticks.at(-1);
+  const X=i=>m.l+(x.length===1?0:i*(w-m.l-m.r)/(x.length-1)),Y=v=>m.t+(1-(v-a)/(b-a))*(h-m.t-m.b);
+  ticks.forEach(t=>{S('line',{x1:m.l,x2:w-m.r+8,y1:Y(t),y2:Y(t),class:'gl'},svg);T(svg,m.l-8,Y(t)+4,axisF(t),{class:'axis','text-anchor':'end'});});
+  x.forEach((xx,i)=>T(svg,X(i),h-8,xx,{class:'axis','text-anchor':'middle'}));
+  refs.forEach(r=>{S('line',{x1:m.l,x2:w-m.r+8,y1:Y(r.v),y2:Y(r.v),class:'ref',stroke:r.c||C.ink3},svg);T(svg,w-m.r+12,Y(r.v)+4,r.label,{class:'reflbl'});});
+  const ends=[];
+  series.forEach(se=>{const d=se.values.map((v,i)=>`${i?'L':'M'}${X(i)},${Y(v)}`).join('');
+    S('path',{d,fill:'none',stroke:se.color,'stroke-width':2,'stroke-linejoin':'round','stroke-linecap':'round'},svg);
+    se.values.forEach((v,i)=>S('circle',{cx:X(i),cy:Y(v),r:3.5,fill:se.color,stroke:'#fff','stroke-width':2},svg));
+    ends.push({y:Y(se.values.at(-1)),se});});
+  ends.sort((p,q)=>p.y-q.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<26)ends[i].y=ends[i-1].y+26;
+  ends.forEach(e=>{if(series.length>1||e.se.endLabel){T(svg,w-m.r+12,e.y,e.se.name,{class:'axis'});}T(svg,w-m.r+12,e.y+(series.length>1||e.se.endLabel?13:4),fmtV(e.se.values.at(-1)),{class:'val hl'});});
+  const cross=S('line',{y1:m.t,y2:h-m.b,stroke:'#9aa1ac','stroke-width':1,opacity:0},svg);
+  const ov=S('rect',{x:m.l-10,y:m.t,width:w-m.l-m.r+20,height:h-m.t-m.b,fill:'transparent'},svg);
+  ov.addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*(w/r.width);const i=clamp(Math.round((px-m.l)/((w-m.l-m.r)/(x.length-1))),0,x.length-1);
+    cross.setAttribute('x1',X(i));cross.setAttribute('x2',X(i));cross.setAttribute('opacity',1);
+    tip.innerHTML=`<b>${x[i]}</b>`+series.map(se=>trow(se.color,se.name,fmtV(se.values[i]))).join('');tip.style.opacity=1;moveTip(e);});
+  ov.addEventListener('mouseleave',()=>{cross.setAttribute('opacity',0);tip.style.opacity=0;});
+}
+function vBarSimple(el,{x,values,fmtV=v=>fmt(v),height=170,color=C.abc}){
+  const {svg,w,h}=svgIn(el,height);const m={t:20,r:8,b:24,l:40};const ticks=niceTicks(0,Math.max(...values),4),yMax=ticks.at(-1);
+  const Y=v=>m.t+(1-v/yMax)*(h-m.t-m.b),band=(w-m.l-m.r)/x.length,bw=Math.min(52,band*.55);
+  ticks.forEach(t=>{S('line',{x1:m.l,x2:w-m.r,y1:Y(t),y2:Y(t),class:'gl'},svg);T(svg,m.l-8,Y(t)+4,fmt(t),{class:'axis','text-anchor':'end'});});
+  values.forEach((v,i)=>{const bx=m.l+i*band+(band-bw)/2;S('path',{d:vbarPath(Y(0),Y(v),bx,bw),fill:i===values.length-1?color:'#9dc8f7'},svg);
+    T(svg,bx+bw/2,Y(v)-6,fmtV(v),{class:'val'+(i===values.length-1?' hl':''),'text-anchor':'middle'});T(svg,bx+bw/2,h-8,x[i],{class:'axis','text-anchor':'middle'});
+    const hit=S('rect',{x:m.l+i*band,y:m.t,width:band,height:h-m.t-m.b,fill:'transparent'},svg);
+    hover(hit,()=>`<b>${x[i]}</b>${trow(color,'Revenue',fmtV(v))}${i?`<span>YoY ${sgn((v/values[i-1]-1)*100,1,'%')}</span>`:''}`);});
+  S('line',{x1:m.l,x2:w-m.r,y1:Y(0),y2:Y(0),class:'base'},svg);
+}
+function stackedH(el,{rows,keys,colors,fmtV=v=>fmt(v),labelW=118,row=36,unit=''}){
+  const h=rows.length*row+6;const {svg,w}=svgIn(el,h);const totals=rows.map(r=>r.v.reduce((a,b)=>a+b,0));const max=Math.max(...totals);
+  const x0=labelW,x1=w-54,sc=v=>(v/max)*(x1-x0);
+  rows.forEach((r,i)=>{const y=4+i*row,bh=row-14;let cx=x0;T(svg,x0-10,y+bh/2+4,r.c,{class:'lbl','text-anchor':'end'});
+    const nz=r.v.map((v,k)=>[v,k]).filter(p=>p[0]>0);
+    nz.forEach(([v,k],j)=>{const wd=sc(v),last=j===nz.length-1,gap=last?0:2;
+      const p=last?S('path',{d:hbarPath(cx,cx+wd,y,bh),fill:colors[k]},svg):S('rect',{x:cx,y,width:Math.max(0,wd-gap),height:bh,fill:colors[k]},svg);
+      if(wd>30)T(svg,cx+(wd-gap)/2,y+bh/2+4,fmtV(v),{class:'inlbl'+(k===0?' dk':''),'text-anchor':'middle'});
+      hover(p,()=>`<b>${r.c}</b>${trow(colors[k],keys[k],fmtV(v)+unit)}<span>${fmt(v/totals[i]*100,0)}% of category stock</span>`);cx+=wd;});
+    T(svg,cx+6,y+bh/2+4,fmtV(totals[i])+unit,{class:'val hl'});});
+}
+function hundredBars(el,{rows,colors}){
+  const row=56,h=rows.length*row;const {svg,w}=svgIn(el,h);const x0=180,x1=w-4;
+  rows.forEach((r,i)=>{const y=i*row+22,bh=22;let cx=x0;T(svg,0,y+bh/2+4,r.label,{class:'lbl'});
+    r.parts.forEach((p,k)=>{const wd=p.v/100*(x1-x0),last=k===r.parts.length-1,col=colors[p.n]||C.peer;
+      const node=last?S('path',{d:hbarPath(cx,cx+wd,y,bh),fill:col},svg):S('rect',{x:cx,y,width:wd-2,height:bh,fill:col,rx:k===0?0:0},svg);
+      if(k===0)S('path',{d:`M${cx+4},${y}L${cx+wd-2},${y}L${cx+wd-2},${y+bh}L${cx+4},${y+bh}Q${cx},${y+bh} ${cx},${y+bh-4}L${cx},${y+4}Q${cx},${y} ${cx+4},${y}Z`,fill:col},svg)&&node.remove();
+      T(svg,cx,y-6,`${p.n} · ${fmt(p.v,p.v%1?1:0)}%`,{class:'axis'}).setAttribute('style',wd<90?'display:none':'');
+      if(wd>36)T(svg,cx+(wd-2)/2,y+bh/2+4,fmt(p.v,p.v%1?1:0)+'%',{class:'inlbl'+(['#f2a600','#00b894'].includes(col)?' dk':''),'text-anchor':'middle'});
+      const hit=S('rect',{x:cx,y:y-14,width:wd,height:bh+14,fill:'transparent'},svg);hover(hit,()=>`<b>${r.label}</b>${trow(col,p.n,fmt(p.v,1)+'%')}`);cx+=wd;});});
+}
+function waterfall(el,{steps,fmtV=v=>fmt(v,1),height=230,upBad=true}){
+  const {svg,w,h}=svgIn(el,height);const m={t:22,r:8,b:30,l:40};let run=0;const bars=steps.map(s=>{if(s.kind==='total'){const b={...s,a:0,b:s.value};run=s.value;return b;}const b={...s,a:run,b:run+s.value};run+=s.value;return b;});
+  const max=Math.max(...bars.map(b=>Math.max(b.a,b.b))),min=Math.min(0,...bars.map(b=>Math.min(b.a,b.b)));const ticks=niceTicks(min,max,4);const lo=ticks[0],hi=ticks.at(-1);
+  const Y=v=>m.t+(1-(v-lo)/(hi-lo))*(h-m.t-m.b),band=(w-m.l-m.r)/bars.length,bw=Math.min(64,band*.56);
+  ticks.forEach(t=>{S('line',{x1:m.l,x2:w-m.r,y1:Y(t),y2:Y(t),class:'gl'},svg);T(svg,m.l-8,Y(t)+4,fmt(t),{class:'axis','text-anchor':'end'});});
+  bars.forEach((b,i)=>{const x=m.l+i*band+(band-bw)/2;let col;if(b.kind==='total')col=b.color||'#3b4a63';else col=(b.value>0)===upBad?C.crit:C.good;
+    const top=Math.max(b.a,b.b),bot=Math.min(b.a,b.b);
+    const node=b.kind==='total'?S('path',{d:vbarPath(Y(0),Y(b.b),x,bw),fill:col},svg):S('rect',{x,y:Y(top),width:bw,height:Math.max(1.5,Y(bot)-Y(top)),fill:col,rx:3},svg);
+    T(svg,x+bw/2,Y(top)-7,b.kind==='total'?fmtV(b.value):sgn(b.value,Math.abs(b.value)<10?2:1),{class:'val hl','text-anchor':'middle'});
+    T(svg,x+bw/2,h-10,b.label,{class:'axis','text-anchor':'middle'});
+    if(i<bars.length-1){const nx=m.l+(i+1)*band+(band-bw)/2;S('line',{x1:x+bw,x2:nx,y1:Y(b.b),y2:Y(b.b),stroke:'#9aa1ac','stroke-dasharray':'2 3'},svg);}
+    hover(node,()=>`<b>${b.label}</b>${trow(col,b.kind==='total'?'Level':'Change',b.kind==='total'?fmtV(b.value):sgn(b.value,2))}${b.note?`<span>${b.note}</span>`:''}`);});
+  S('line',{x1:m.l,x2:w-m.r,y1:Y(0),y2:Y(0),class:'base'},svg);
+}
+function dumbbell(el,{rows,names,fmtV=v=>fmt(v,1)+'%',labelW=118,row=40}){
+  const h=rows.length*row+36;const {svg,w}=svgIn(el,h);const all=rows.flatMap(r=>[r.a,r.b]);const ticks=niceTicks(0,Math.max(...all)*1.1,4);const hi=ticks.at(-1);
+  const x0=labelW,x1=w-64,X=v=>x0+(v/hi)*(x1-x0);
+  ticks.forEach(t=>{S('line',{x1:X(t),x2:X(t),y1:4,y2:h-22,class:'gl'},svg);T(svg,X(t),h-6,fmt(t)+'%',{class:'axis','text-anchor':'middle'});});
+  rows.forEach((r,i)=>{const y=24+i*row;T(svg,x0-10,y+4,r.label,{class:'lbl','text-anchor':'end'});
+    S('line',{x1:X(r.a),x2:X(r.b),y1:y,y2:y,stroke:'#c5cad3','stroke-width':3,'stroke-linecap':'round'},svg);
+    S('circle',{cx:X(r.a),cy:y,r:6,fill:C.prior,stroke:'#fff','stroke-width':2},svg);S('circle',{cx:X(r.b),cy:y,r:6,fill:C.s1,stroke:'#fff','stroke-width':2},svg);
+    const lft=r.b<r.a;T(svg,X(r.b)+(lft?-10:10),y-9,fmtV(r.b),{class:'val hl','text-anchor':lft?'end':'start'});
+    T(svg,X(r.a)+(lft?10:-10),y-9,fmtV(r.a),{class:'val','text-anchor':lft?'start':'end'});
+    const d=r.b-r.a;T(svg,w-4,y+4,d===0?'flat':sgn(d,1,' pts'),{class:'delta '+(d<0?'neg':d>0?'pos':''),'text-anchor':'end',fill:d===0?C.ink3:null});
+    const hit=S('rect',{x:0,y:y-row/2,width:w,height:row,fill:'transparent'},svg);hover(hit,()=>`<b>${r.label}</b>${trow(C.prior,names[0],fmtV(r.a))}${trow(C.s1,names[1],fmtV(r.b))}<span>Change ${sgn(d,2,' pts')}</span>`);});
+}
+function scatter(el,{pts,height=320}){
+  const {svg,w,h}=svgIn(el,height);const m={t:16,r:20,b:40,l:46};
+  const xs=niceTicks(0,Math.max(...pts.map(p=>p.x))*1.08,5),ys=niceTicks(Math.min(...pts.map(p=>p.y))*0.85,Math.max(...pts.map(p=>p.y))*1.06,4);
+  const X=v=>m.l+(v-xs[0])/(xs.at(-1)-xs[0])*(w-m.l-m.r),Y=v=>m.t+(1-(v-ys[0])/(ys.at(-1)-ys[0]))*(h-m.t-m.b);
+  xs.forEach(t=>{S('line',{x1:X(t),x2:X(t),y1:m.t,y2:h-m.b,class:'gl'},svg);T(svg,X(t),h-m.b+16,fmt(t)+'%',{class:'axis','text-anchor':'middle'});});
+  ys.forEach(t=>{S('line',{x1:m.l,x2:w-m.r,y1:Y(t),y2:Y(t),class:'gl'},svg);T(svg,m.l-8,Y(t)+4,fmt(t)+'%',{class:'axis','text-anchor':'end'});});
+  T(svg,(m.l+w-m.r)/2,h-4,'Revenue CAGR (%)',{class:'axis','text-anchor':'middle'});
+  const peers=pts.filter(p=>!p.hl),mx=median(peers.map(p=>p.x)),my=median(peers.map(p=>p.y));
+  S('line',{x1:X(mx),x2:X(mx),y1:m.t,y2:h-m.b,class:'ref'},svg);S('line',{x1:m.l,x2:w-m.r,y1:Y(my),y2:Y(my),class:'ref'},svg);
+  T(svg,X(mx)+4,m.t+10,'median growth',{class:'reflbl'});T(svg,w-m.r-2,Y(my)-5,'median EBITDA %',{class:'reflbl','text-anchor':'end'});
+  const rmax=Math.max(...pts.map(p=>p.r));
+  [...pts].sort((a,b)=>b.r-a.r).forEach(p=>{const rr=8+22*Math.sqrt(p.r/rmax);const c=S('circle',{cx:X(p.x),cy:Y(p.y),r:rr,fill:p.hl?C.abc:C.peer,'fill-opacity':p.hl?.9:.55,stroke:'#fff','stroke-width':2},svg);
+    T(svg,X(p.x)+rr+4,Y(p.y)+4,p.label,{class:'lbl'+(p.hl?' hl':'')});
+    hover(c,()=>`<b>${p.label}</b>${trow(p.hl?C.abc:C.peer,'Revenue CAGR',fmt(p.x,1)+'%')}${trow(p.hl?C.abc:C.peer,'EBITDA margin',fmt(p.y,1)+'%')}${trow(p.hl?C.abc:C.peer,'FY24 revenue','₹'+fmt(p.r)+' Cr')}`);});
+}
+function histogram(el,{values,bins=30,markers=[],height=220,fmtV=v=>fmt(v,1)+'%'}){
+  const {svg,w,h}=svgIn(el,height);const m={t:22,r:12,b:28,l:40};const lo=Math.min(...values),hi=Math.max(...values);const bw=(hi-lo)/bins||1;
+  const counts=new Array(bins).fill(0);values.forEach(v=>counts[Math.min(bins-1,Math.floor((v-lo)/bw))]++);
+  const ticksY=niceTicks(0,Math.max(...counts),4),ym=ticksY.at(-1);const xt=niceTicks(lo,hi,6);const xa=Math.min(xt[0],lo),xb=Math.max(xt.at(-1),hi);
+  const X=v=>m.l+(v-xa)/(xb-xa)*(w-m.l-m.r),Y=v=>m.t+(1-v/ym)*(h-m.t-m.b);
+  ticksY.forEach(t=>{S('line',{x1:m.l,x2:w-m.r,y1:Y(t),y2:Y(t),class:'gl'},svg);T(svg,m.l-8,Y(t)+4,fmt(t),{class:'axis','text-anchor':'end'});});
+  xt.forEach(t=>{if(t>=xa&&t<=xb)T(svg,X(t),h-8,fmtV(t),{class:'axis','text-anchor':'middle'});});
+  counts.forEach((c,i)=>{const a=lo+i*bw,x=X(a),wd=Math.max(1,X(a+bw)-x-2);const p=S('path',{d:vbarPath(Y(0),Y(c),x+1,wd,3),fill:'#84b9f3'},svg);
+    const hit=S('rect',{x,y:m.t,width:wd+2,height:h-m.t-m.b,fill:'transparent'},svg);hover(hit,()=>`<b>ROCE ${fmtV(a)} – ${fmtV(a+bw)}</b>${trow('#84b9f3','Simulations',fmt(c))}<span>${fmt(c/values.length*100,1)}% of runs</span>`);});
+  S('line',{x1:m.l,x2:w-m.r,y1:Y(0),y2:Y(0),class:'base'},svg);
+  let lastX=-99,lvl=0;markers.sort((a,b)=>a.v-b.v).forEach(mk=>{const x=X(mk.v);S('line',{x1:x,x2:x,y1:m.t-6,y2:h-m.b,stroke:mk.c||'#16191f','stroke-width':mk.w||1.5,'stroke-dasharray':mk.dash?'4 3':null},svg);
+    lvl=(x-lastX<70)?lvl+1:0;lastX=x;T(svg,x+4,m.t-8+lvl*12,mk.label,{class:'reflbl',fill:mk.c||'#16191f'});});
+}
+function tornado(el,{rows,base,fmtV=v=>fmt(v,1)+'%',labelW=168,row=30}){
+  const h=rows.length*row+28;const {svg,w}=svgIn(el,h);const all=rows.flatMap(r=>[r.lo,r.hi]).concat(base);let a=Math.min(...all),b=Math.max(...all);const pad=(b-a)*.12;a-=pad;b+=pad;
+  const x0=labelW,x1=w-8,X=v=>x0+(v-a)/(b-a)*(x1-x0);
+  rows.forEach((r,i)=>{const y=6+i*row,bh=row-12;T(svg,x0-10,y+bh/2-1,r.label,{class:'lbl','text-anchor':'end'});T(svg,x0-10,y+bh/2+11,r.range,{class:'axis','text-anchor':'end'});
+    [[r.lo,r.loL],[r.hi,r.hiL]].forEach(([v,lab])=>{const col=v>=base?C.s1:C.s2;const p=S('path',{d:hbarPath(X(base),X(v),y,bh),fill:col},svg);
+      if(Math.abs(X(v)-X(base))>1)T(svg,X(v)+(v>=base?4:-4),y+bh/2+4,fmtV(v),{class:'val','text-anchor':v>=base?'start':'end'});
+      hover(p,()=>`<b>${r.label}</b>${trow(col,lab,fmtV(v))}<span>Scenario ROCE ${fmtV(base)} · Δ ${sgn(v-base,1,' pts')}</span>`);});});
+  S('line',{x1:X(base),x2:X(base),y1:0,y2:h-22,stroke:'#16191f','stroke-width':1},svg);T(svg,X(base),h-6,'Scenario '+fmtV(base),{class:'reflbl','text-anchor':'middle'});
+}
+function heatmap(el,{rowL,colL,vals,cur,fmtV=v=>fmt(v,1)}){
+  const cell=34,lw=86,th=24;const h=th+rowL.length*cell+4;const {svg,w}=svgIn(el,h);const cw=(w-lw)/colL.length;
+  const mx=Math.max(...vals.flat().map(Math.abs))||1;
+  const mix=(c1,c2,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=p(c1),B=p(c2);return `rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*t)).join(',')})`;};
+  colL.forEach((c,j)=>T(svg,lw+j*cw+cw/2,16,c,{class:'axis','text-anchor':'middle'}));
+  rowL.forEach((r,i)=>{T(svg,lw-10,th+i*cell+cell/2+4,r,{class:'axis','text-anchor':'end'});
+    colL.forEach((c,j)=>{const v=vals[i][j],t=Math.min(1,Math.abs(v)/mx);const col=v>=0?mix('#efefef','#1b64be',Math.pow(t,.8)):mix('#efefef','#c8302f',Math.pow(t,.8));
+      const x=lw+j*cw,y=th+i*cell;const rc=S('rect',{x:x+1,y:y+1,width:cw-2,height:cell-2,rx:5,fill:col},svg);
+      T(svg,x+cw/2,y+cell/2+4,Math.abs(v)<0.05?'0.0':(v>0?'+':'')+fmtV(v),{'text-anchor':'middle','font-size':11,'font-weight':600,fill:t>.55?'#fff':'#16191f','pointer-events':'none'});
+      if(cur&&cur[0]===i&&cur[1]===j)S('rect',{x:x+1,y:y+1,width:cw-2,height:cell-2,rx:5,fill:'none',stroke:'#16191f','stroke-width':2},svg);
+      hover(rc,()=>`<b>MRP ${r} · discount ${c}</b>${trow(col,'Δ contribution','₹'+sgn(v,1)+' L')}`);});});
+}
+function strip(el,{rows}){
+  el.innerHTML='';rows.forEach(r=>{const d=document.createElement('div');d.className='strip';d.innerHTML=`<div class="m">${r.label}<small>${r.note}</small></div><div class="sv"></div><div class="r"></div>`;el.appendChild(d);
+    const box=$('.sv',d);const H=34;box.style.height=H+'px';const {svg,w}=svgIn(box,H);const vals=r.pts.map(p=>p.v);const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.08||1;const X=v=>8+(v-lo+pad)/(hi-lo+2*pad)*(w-16);
+    S('line',{x1:8,x2:w-8,y1:H/2,y2:H/2,stroke:'#e6e8ec','stroke-width':4,'stroke-linecap':'round'},svg);
+    const med=median(r.pts.filter(p=>!p.hl).map(p=>p.v));S('line',{x1:X(med),x2:X(med),y1:H/2-10,y2:H/2+10,stroke:'#6b7280','stroke-width':1.5},svg);
+    r.pts.filter(p=>!p.hl).forEach(p=>{const c=S('circle',{cx:X(p.v),cy:H/2,r:6,fill:C.peer,stroke:'#fff','stroke-width':2},svg);hover(c,()=>`<b>${p.n}</b>${trow(C.peer,r.label,r.f(p.v))}`);});
+    const a=r.pts.find(p=>p.hl);const c=S('circle',{cx:X(a.v),cy:H/2,r:8,fill:C.abc,stroke:'#fff','stroke-width':2},svg);hover(c,()=>`<b>Company ABC</b>${trow(C.abc,r.label,r.f(a.v))}<span>Peer median ${r.f(med)}</span>`);
+    const better=r.lowerBetter?a.v<med:a.v>med;$('.r',d).innerHTML=`<b>${r.f(a.v)}</b><br><span class="pill ${better?'p-good':'p-bad'}">${better?'▲ above':'▼ below'} median</span>`;});
+}
+
+/* =====================================================================
+   MODELS
+   ===================================================================== */
+// ---- ROCE ----
+const RB={rev:9653,vol:0,price:0,cogs:49.5,ap:9.5,opex:20.5,invd:75,recd:30,payd:65,capex:0,fa:2150,da:164,oth:1050};
+function roceCalc(p){const rev=RB.rev*(1+p.vol/100)*(1+p.price/100);const cogs=RB.rev*(1+p.vol/100)*p.cogs/100;const opex=rev*p.opex/100,ap=rev*p.ap/100;const fa=RB.fa+p.capex,da=RB.da*fa/RB.fa;
+  const ebitda=rev-cogs-opex-ap,ebit=ebitda-da;const inv=cogs*p.invd/365,rec=rev*p.recd/365,pay=cogs*p.payd/365,nwc=inv+rec-pay,ce=fa+nwc+RB.oth;
+  return {rev,cogs,opex,ap,da,fa,ebitda,ebit,inv,rec,pay,nwc,ce,oth:RB.oth,roce:ebit/ce*100,ebitm:ebit/rev*100,turn:rev/ce};}
+// ---- Pricing ----
+function priceCalc(k,s){const b=PRICE_CATS[k];const nr=s.mrp*(1-(b.tax+s.scheme+s.disc)/100);const cp=s.mrp*(1-s.disc/100),cp0=b.mrp*(1-b.disc/100);
+  const vol=b.vol*Math.pow(cp/cp0,-b.e);const rmU=b.rm*(1+s.inf/100),pmU=b.pm*(1+s.inf/100);const costU=rmU+pmU+b.vc+b.fr;const mcU=nr-costU;
+  return {mrp:s.mrp,tax:s.mrp*b.tax/100,scheme:s.mrp*s.scheme/100,disc:s.mrp*s.disc/100,nr,vol,rm:rmU,pm:pmU,vc:b.vc,fr:b.fr,costU,mcU,mcPct:mcU/nr*100,rev:nr*vol,mc:mcU*vol};}
+const priceBase=k=>{const b=PRICE_CATS[k];return {mrp:b.mrp,disc:b.disc,scheme:b.scheme,inf:0};};
+// ---- Liquidation ----
+const S0=0.30,RESP={'Carbonated':5,'Non-Carbonated':3,'Dairy Based':7,'Packaged Water':2.2};const sellThru=(d,c)=>S0+(0.95-S0)*(1-Math.exp(-(RESP[c]||4)*d));
+function liqCalc(rows,disc){let units=0,cleared=0,rec=0,gain=0,woA=0,woB=0,atRisk=0;
+  const out=rows.map(r=>{const d=(disc[r.c]??0)/100;const s=sellThru(d,r.c);const nsp=r.sp*(1-d);const base=r.u*S0*(r.sp-r.cost)-r.u*(1-S0)*r.cost;const act=r.u*s*(nsp-r.cost)-r.u*(1-s)*r.cost;
+    units+=r.u;cleared+=r.u*s;rec+=r.u*s*nsp;gain+=act-base;woA+=r.u*(1-s)*r.cost;woB+=r.u*(1-S0)*r.cost;atRisk+=r.u*r.cost;
+    return {...r,d,nsp,gm0:(r.sp-r.cost)/r.sp*100,gm1:(nsp-r.cost)/nsp*100,s,gain:act-base};});
+  return {out,units,cleared,rec,gain,woA,woB,atRisk};}
+function bestDisc(cat){let best=0,bg=-1e18;for(let d=0;d<=60;d++){const g=liqCalc(LIQ.filter(r=>r.c===cat),{[cat]:d}).gain;if(g>bg){bg=g;best=d;}}return best;}
+
+/* =====================================================================
+   STATE
+   ===================================================================== */
+const state={page:'summary',cost:'total',cat:'carb',opsCat:'all',km:38,
+  roce:{...RB},price:Object.fromEntries(Object.keys(PRICE_CATS).map(k=>[k,priceBase(k)])),
+  liq:{'Carbonated':30,'Non-Carbonated':20,'Dairy Based':25,'Packaged Water':10}};
+
+/* =====================================================================
+   PAGES
+   ===================================================================== */
+const peerMed=k=>median(PEERS.filter(p=>!p.abc).map(p=>p[k]));
+const ABC=PEERS.find(p=>p.abc);
+
+function renderSummary(){
+  const r=roceCalc(state.roce);const liq=liqCalc(LIQ,state.liq);
+  const yoy=(ABC_TREND.rev[4]/ABC_TREND.rev[3]-1)*100;
+  const bu24=BU.rev24.reduce((a,b)=>a+b),bu23=BU.rev23.reduce((a,b)=>a+b);
+  $('#sumKpis').innerHTML=[
+    kpi({tag:'Strategy',l:'Revenue CAGR vs industry',v:fmt(ABC.cagr,1)+'%',d:`▼ ${fmt(INDUSTRY_CAGR-ABC.cagr,1)} pts below industry (${INDUSTRY_CAGR}%)`,cls:'neg'}),
+    kpi({tag:'Strategy',l:'Volume market share',v:'35%',d:'In core categories, as on Mar-24',cls:'neu'}),
+    kpi({tag:'Finance',l:'Revenue FY24',v:'₹'+fmt(ABC_TREND.rev[4]),u:'Cr',d:`▼ ${fmt(Math.abs(yoy),1)}% YoY`,cls:'neg'}),
+    kpi({tag:'Finance',l:'PAT margin FY24',v:'15.2%',d:'▲ +2.1 pts YoY · 5-yr high',cls:'pos'}),
+    kpi({tag:'Finance',l:'ROCE FY24',v:fmt(roceCalc(RB).roce,1)+'%',d:`▲ ${fmt(roceCalc(RB).roce-peerMed('roce'),0)} pts above peer median`,cls:'pos'}),
+    kpi({tag:'Finance',l:'Beverages BU revenue',v:'₹'+fmt(bu24,1),u:'Mn',d:`▼ ${fmt((1-bu24/bu23)*100,1)}% YoY · EBITDA 9.6%`,cls:'neg'}),
+    kpi({tag:'Ops',l:'Expired + expiring (3 m)',v:'120.9K',u:'units',d:'73.6K expired · 47.3K at risk',cls:'neg'}),
+    kpi({tag:'Ops',l:'Inventory days',v:'75',u:'days',d:`▼ ${75-peerMed('invd')} days worse than peer median`,cls:'neg'})
+  ].join('');
+  const li=(c,t)=>`<li><i class="${c}">${c==='i-good'?'✓':c==='i-bad'?'!':'~'}</i><span>${t}</span></li>`;
+  $('#st1').innerHTML=li('i-warn','Indian FMCG is projected to reach <b>₹51 L Cr by 2028</b>, with rural at 35% of demand.')+li('i-bad',`ABC's revenue CAGR of <b>5.9% trails the industry's 7.9%</b>, which implies share loss of ~₹${fmt(gapValue())} Cr in FY24 revenue.`)+li('i-good','A <b>35% volume share</b> in its core categories gives a strong base to defend.');
+  $('#st2').innerHTML=li('i-good','<b>PAT margin recovered to 15.2%</b> (from 12.9% in FY22) and <b>ROCE of 44%</b> is above the peer median.')+li('i-bad','<b>Beverages BU revenue fell 12.1%</b>. EBITDA margins compressed in 3 of 4 categories on input inflation (+₹12 Mn).')+li('i-warn',`<b>A&amp;P is 9.5%</b> of revenue vs a peer median of ${fmt(peerMed('ap'),1)}%, but is not converting into growth.`);
+  $('#st3').innerHTML=li('i-bad','<b>73.6K units expired</b> and 47.3K more expire within 3 months. Inventory days are 75 vs ~40 for peers.')+li('i-bad','<b>Delhi→Mumbai transfers</b> cut 2 L SKU gross margin from <b>31.7% to 12.3%</b>. Mumbai is at 90% capacity.')+li('i-warn','<b>Forecast accuracy is 72%</b> (target 80%). This is the root cause of both aged stock and long-haul freight.');
+  strip($('#strips'),{rows:[
+    {label:'Revenue CAGR',note:'%, higher is better',f:v=>fmt(v,1)+'%',pts:PEERS.map(p=>({n:p.n,v:p.cagr,hl:p.abc}))},
+    {label:'EBITDA margin',note:'%, higher is better',f:v=>fmt(v,1)+'%',pts:PEERS.map(p=>({n:p.n,v:p.ebitda,hl:p.abc}))},
+    {label:'PAT margin',note:'%, higher is better',f:v=>fmt(v,1)+'%',pts:PEERS.map(p=>({n:p.n,v:p.pat,hl:p.abc}))},
+    {label:'ROCE',note:'%, higher is better (Nestlé off-scale)',f:v=>fmt(v,0)+'%',pts:PEERS.map(p=>({n:p.n,v:Math.min(p.roce,60),hl:p.abc}))},
+    {label:'Inventory days',note:'lower is better',f:v=>fmt(v,0)+' d',lowerBetter:true,pts:PEERS.map(p=>({n:p.n,v:p.invd,hl:p.abc}))}]});
+  // actions
+  const wc=roceCalc({...RB,invd:55});const wcRel=roceCalc(RB).ce-wc.ce;
+  const dairy=priceCalc('dairy',{...priceBase('dairy'),mrp:55});const dairyGain=(dairy.mc-priceCalc('dairy',priceBase('dairy')).mc)/1e5;
+  const tBase=TRANS.filter(t=>t.route==='North → West');const freightSave=tBase.reduce((a,t)=>a+t.t38*0.4,0)/tBase.length;
+  $('#actions').innerHTML=[
+    ['Release working capital','Cut inventory days from 75 to 55 with S&amp;OP and SKU rationalisation','₹'+fmt(wcRel)+' Cr','cash released','roce'],
+    ['Close the growth gap','Re-deploy A&amp;P toward rural reach and high-growth beverages','₹'+fmt(gapValue())+' Cr','revenue / yr at industry growth','strategy'],
+    ['Liquidate at-risk stock','Category-wise markdowns on SKUs expiring within 3 months','₹'+fmt(liq.gain/1e5,1)+' L','P&amp;L vs doing nothing','ops'],
+    ['Re-price Dairy','Raise MRP ₹50 → ₹55 (low elasticity of 0.8)',sgn(dairyGain,1)+' L','contribution per cycle','pricing'],
+    ['Fix the long-haul lanes','Source West demand locally to cut North→West transfers by ~40%','₹'+fmt(freightSave,1),'freight saved / unit','ops']
+  ].map((a,i)=>`<div class="act"><div class="k">${i+1}</div><div><h5>${a[0]}</h5><p>${a[1]} · <a data-go="${a[4]}" style="color:var(--accent);cursor:pointer">simulate</a></p></div><div class="val">${a[2]}<small>${a[3]}</small></div></div>`).join('');
+  const al=[['p-bad','Critical','Packaged Water revenue −19.9% YoY at only 5% EBITDA. Review the role of this portfolio.'],['p-bad','Critical','27K units of Non-Carbonated stock are aged over 365 days. Write-off risk.'],['p-bad','Critical',`${TRANS.filter(t=>(t.sp-t.cost-t.t38)/t.sp<0.2).length} of ${TRANS.length} transferred SKUs fall below a 20% GM floor after freight. 2 L packs on Delhi→Mumbai are the worst.`],
+    ['p-warn','Watch','OTIF of 91.2% vs a 95% target. It dipped to 88.7% in October (festive peak).'],['p-warn','Watch','Sugar (+28.6%) and PET resin (+23%) drove two-thirds of the RM cost increase. Hedge or contract.'],['p-warn','Watch','Mumbai warehouse is at 90% utilisation ahead of the summer peak.']];
+  $('#alerts').innerHTML=al.map(a=>`<div class="alert c6"><span class="pill ${a[0]}">${a[0]==='p-bad'?'●':'▲'} ${a[1]}</span><span>${a[2]}</span></div>`).join('');
+}
+function gapValue(){const y0=ABC_TREND.rev[0];return y0*Math.pow(1+INDUSTRY_CAGR/100,4)-ABC_TREND.rev[4]>0?Math.round(ABC_TREND.rev[4]*(INDUSTRY_CAGR-ABC.cagr)/100):0;}
+
+function renderStrategy(){
+  $('#stKpis').innerHTML=[
+    kpi({l:'Global FMCG market (2023)',v:'₹1,274',u:'L Cr',d:'Source: Statista'}),
+    kpi({l:'Indian FMCG market (2023)',v:'₹19',u:'L Cr',d:'Source: IBEF'}),
+    kpi({l:'Indian FMCG market (2028E)',v:'₹51',u:'L Cr',d:'▲ 2.7× the 2023 size',cls:'pos'}),
+    kpi({l:'ABC volume share (Mar-24)',v:'35%',d:'Core categories'}),
+    kpi({l:'Revenue CAGR: ABC vs industry',v:fmt(ABC.cagr,2)+'%',d:`▼ vs ${INDUSTRY_CAGR}% industry`,cls:'neg'})].join('');
+  const peersRev=PEERS.map(p=>({label:p.n,value:p.rev,hl:p.abc})).sort((a,b)=>b.value-a.value);
+  hBarChart($('#chPeerRev'),{data:peersRev,fmtV:v=>fmt(v)});
+  hBarChart($('#chPeerPat'),{data:PEERS.map(p=>({label:p.n,value:p.pat,hl:p.abc})).sort((a,b)=>b.value-a.value),fmtV:v=>fmt(v,1)+'%',ref:{value:peerMed('pat'),label:'Peer median '+fmt(peerMed('pat'),1)+'%'}});
+  vBarSimple($('#chAbcRev'),{x:ABC_TREND.y,values:ABC_TREND.rev,fmtV:v=>fmt(v),height:170});
+  lineChart($('#chAbcPat'),{x:ABC_TREND.y,series:[{name:'PAT %',color:C.s1,values:ABC_TREND.pat,endLabel:true}],fmtV:v=>fmt(v,1)+'%',axisF:v=>fmt(v)+'%',height:130,lo:12,hi:16});
+  const idx=ABC_TREND.rev.map(v=>v/ABC_TREND.rev[0]*100),ind=ABC_TREND.y.map((_,i)=>100*Math.pow(1+INDUSTRY_CAGR/100,i));
+  const abcC=ABC_TREND.y.map((_,i)=>100*Math.pow(1+ABC.cagr/100,i));
+  lineChart($('#chGap'),{x:ABC_TREND.y,series:[{name:'Industry (7.89%)',color:C.prior,values:ind},{name:'ABC actual',color:C.s1,values:idx},{name:'ABC trend (5.89%)',color:C.s2,values:abcC}],fmtV:v=>fmt(v,0),height:300});
+  $('#gapVal').textContent='~₹'+fmt(gapValue())+' Cr per year';
+  hundredBars($('#chMix'),{rows:MIX,colors:{'Urban':C.s1,'Rural':C.s2,'Food & Beverages':C.s1,'Healthcare':C.s2,'Household & Personal Care':C.s3,'Hair Oils':C.s2,'Personal Care':C.s3,'Others':C.s4}});
+}
+
+function renderFinance(){
+  const bu24=BU.rev24.reduce((a,b)=>a+b),bu23=BU.rev23.reduce((a,b)=>a+b);
+  $('#finKpis').innerHTML=[
+    kpi({tag:'BU',l:'Beverages revenue FY24',v:'₹'+fmt(bu24,2),u:'Mn',d:`▼ ${fmt((1-bu24/bu23)*100,1)}% YoY (₹${fmt(bu23,1)} Mn)`,cls:'neg'}),
+    kpi({tag:'BU',l:'EBITDA margin FY24',v:'9.6%',d:'▼ −2.1 pts YoY',cls:'neg'}),
+    kpi({tag:'BU',l:'Variable cost FY24',v:'₹79',u:'Mn',d:'▲ +16.2% despite lower volume',cls:'neg'}),
+    kpi({tag:'Group',l:'ABC EBITDA margin',v:fmt(ABC.ebitda,1)+'%',d:`▼ ${fmt(peerMed('ebitda')-ABC.ebitda,1)} pts below peer median`,cls:'neg'}),
+    kpi({tag:'Group',l:'ABC ROCE',v:ABC.roce+'%',d:`▲ ${ABC.roce-peerMed('roce')} pts above peer median`,cls:'pos'}),
+    kpi({tag:'Group',l:'Working-capital days',v:ABC.wcd,u:'days',d:`▼ peer median ${peerMed('wcd')} days`,cls:'neg'})].join('');
+  const ser=[{name:'FY23',color:C.prior,values:BU.rev23},{name:'FY24',color:C.s1,values:BU.rev24}];
+  legend($('#lgCat'),[[C.prior,'FY23'],[C.s1,'FY24']]);legend($('#lgReg'),[[C.prior,'FY23'],[C.s1,'FY24']]);legend($('#lgEb'),[[C.prior,'FY23'],[C.s1,'FY24']]);
+  groupBarChart($('#chCatRev'),{cats:CATS,series:ser,fmtV:v=>fmt(v,1),showDelta:true,height:250,yFmt:v=>fmt(v)});
+  dumbbell($('#chEbitda'),{rows:CATS.map((c,i)=>({label:c,a:BU.eb23[i],b:BU.eb24[i]})),names:['FY23','FY24']});
+  groupBarChart($('#chRegion'),{cats:BU.regions,series:[{name:'FY23',color:C.prior,values:BU.reg23},{name:'FY24',color:C.s1,values:BU.reg24}],fmtV:v=>fmt(v,0),showDelta:true,height:220});
+  drawBridge();
+  // RM table
+  const rm=[...RM].sort((a,b)=>Math.abs(b[2]-b[1])-Math.abs(a[2]-a[1]));const tp=rm.reduce((a,r)=>a+r[1],0),ta=rm.reduce((a,r)=>a+r[2],0);const mx=Math.max(...rm.map(r=>(r[2]-r[1])/r[1]*100));
+  $('#tblRm').innerHTML=`<table><thead><tr><th>Material</th><th class="n">FY23 (PY)</th><th class="n">FY24 (AC)</th><th class="n">Δ ₹ Mn</th><th class="n">Δ %</th><th style="width:28%">Inflation</th><th class="n">Share of Δ</th><th>Flag</th></tr></thead><tbody>${rm.map(r=>{const d=r[2]-r[1],p=d/r[1]*100;return `<tr><td>${r[0]}</td><td class="n">${fmt(r[1],1)}</td><td class="n">${fmt(r[2],1)}</td><td class="n neg">${sgn(d,1)}</td><td class="n neg">${sgn(p,1,'%')}</td><td><div class="minibar"><span style="left:0;width:${p/mx*100}%;background:${p>15?C.crit:C.serious||'#f18a59'}"></span></div></td><td class="n">${fmt(d/(ta-tp)*100,0)}%</td><td>${p>20?'<span class="pill p-bad">● Hedge / renegotiate</span>':p>10?'<span class="pill p-warn">▲ Monitor</span>':'<span class="pill p-neu">Stable</span>'}</td></tr>`;}).join('')}<tr class="tot"><td>Total raw material</td><td class="n">${fmt(tp,1)}</td><td class="n">${fmt(ta,1)}</td><td class="n neg">${sgn(ta-tp,1)}</td><td class="n neg">${sgn((ta/tp-1)*100,1,'%')}</td><td></td><td class="n">100%</td><td></td></tr></tbody></table>`;
+  scatter($('#chScatter'),{pts:PEERS.map(p=>({label:p.n,x:p.cagr,y:p.ebitda,r:p.rev,hl:p.abc}))});
+  hBarChart($('#chRoce'),{data:PEERS.map(p=>({label:p.n,value:p.roce,hl:p.abc})).sort((a,b)=>b.value-a.value),fmtV:v=>fmt(v,0)+'%',ref:{value:peerMed('roce'),label:'Median '+peerMed('roce')+'%'}});
+  renderPeerTable();
+}
+let peerSort={k:'rev',dir:-1};
+function renderPeerTable(){
+  const cols=[['n','Company'],['rev','Revenue ₹ Cr'],['cagr','Rev CAGR %'],['ebitda','EBITDA %'],['pat','PAT %'],['roce','ROCE %'],['ap','A&P % rev'],['invd','Inventory days'],['wcd','WC days']];
+  const lower={invd:1,wcd:1};const rows=[...PEERS].sort((a,b)=>peerSort.k==='n'?a.n.localeCompare(b.n)*peerSort.dir:(a[peerSort.k]-b[peerSort.k])*peerSort.dir);
+  const cell=(p,k)=>{if(k==='n')return `<td>${p.abc?'<b>Company ABC</b>':p.n}</td>`;const v=p[k],med=peerMed(k);let cls='';if(p.abc&&k!=='rev'&&k!=='ap'){const better=lower[k]?v<med:v>med;cls=better?'pos':'neg';}
+    const d=k==='rev'?0:k==='invd'||k==='wcd'||k==='roce'?0:1;return `<td class="n ${cls}">${fmt(v,d)}</td>`;};
+  $('#tblPeers').innerHTML=`<table><thead><tr>${cols.map(([k,n])=>`<th class="${k==='n'?'':'n'}" data-k="${k}" style="cursor:pointer">${n}${peerSort.k===k?(peerSort.dir<0?' ↓':' ↑'):''}</th>`).join('')}</tr></thead><tbody>${rows.map(p=>`<tr class="${p.abc?'hl':''}">${cols.map(([k])=>cell(p,k)).join('')}</tr>`).join('')}<tr class="tot"><td>Peer median (excl. ABC)</td>${cols.slice(1).map(([k])=>`<td class="n">${fmt(peerMed(k),k==='rev'||k==='invd'||k==='wcd'||k==='roce'?0:1)}</td>`).join('')}</tr></tbody></table>`;
+  $$('#tblPeers th').forEach(th=>th.onclick=()=>{const k=th.dataset.k;peerSort={k,dir:peerSort.k===k?-peerSort.dir:-1};renderPeerTable();});
+}
+function drawBridge(){const b=BRIDGE[state.cost];const end=b.py+b.inf+b.vol;
+  waterfall($('#chBridge'),{steps:[{label:'Cost FY23',value:b.py,kind:'total',color:'#9aa1ac'},{label:'Inflation impact',value:b.inf,note:'Price increase on inputs'},{label:'Volume impact',value:b.vol,note:'Lower volumes sold'},{label:'Cost FY24',value:end,kind:'total',color:'#3b4a63'}],fmtV:v=>fmt(v,1)});
+  $('#bridgeInf').textContent='₹'+fmt(b.inf,1)+' Mn';$('#bridgeVol').textContent='₹'+fmt(Math.abs(b.vol),1)+' Mn';}
+
+// ---- ROCE page ----
+const LEVERS=[
+  ['vol','Volume growth',-10,15,0.5,v=>sgn(v,1,'%'),3,'%'],['price','Price / mix realisation',-5,10,0.5,v=>sgn(v,1,'%'),2,'%'],
+  ['cogs','COGS % of revenue (base price)',40,60,0.1,v=>fmt(v,1)+'%',2,' pts'],['ap','A&P % of revenue',5,14,0.1,v=>fmt(v,1)+'%',1.5,' pts'],
+  ['opex','Emp. & other opex %',15,25,0.1,v=>fmt(v,1)+'%',1.5,' pts'],['invd','Inventory days',30,110,1,v=>fmt(v)+' d',15,' d'],
+  ['recd','Receivable days',10,60,1,v=>fmt(v)+' d',10,' d'],['payd','Payable days',30,100,1,v=>fmt(v)+' d',10,' d'],
+  ['capex','Net capex (₹ Cr)',-300,800,10,v=>sgn(v,0),300,'']];
+let roceBuilt=false;
+function buildRoce(){
+  const ctl=$('#roceCtl');ctl.innerHTML='';LEVERS.forEach(([k,l,mn,mx,st,f])=>{const inp=slider(ctl,{id:'rl-'+k,label:l,min:mn,max:mx,step:st,value:state.roce[k],fmtV:f,base:RB[k]});inp.addEventListener('input',()=>{state.roce[k]=+inp.value;updateRoce();});});
+  const nodes=[['roce','ROCE','1','1 / 9','root'],['ebit','EBIT','2','1 / 6'],['ce','Capital employed','2','6 / 9'],
+    ['rev','Revenue','3','1','lever'],['cogs','COGS','3','2','lever'],['opex','Employee & other opex','3','3','lever'],['ap','A&P spend','3','4','lever'],['da','D&A','3','5'],
+    ['fa','Net fixed assets','3','6','lever'],['nwc','Net working capital','3','7'],['oth','Other net assets','3','8'],
+    ['inv','Inventory','4','6','lever'],['rec','Receivables','4','7','lever'],['pay','Payables','4','8','lever']];
+  const tree=$('#tree');$$('.node',tree).forEach(n=>n.remove());
+  nodes.forEach(([id,l,col,row,cls])=>{const d=document.createElement('div');d.className='node '+(cls||'');d.id='n-'+id;d.style.gridColumn=col;d.style.gridRow=row;d.innerHTML=`<div class="nl"><span>${l}</span><span class="nd"></span></div><div class="nv"></div><div class="nb"></div>`;tree.appendChild(d);});
+  $('#roceReset').onclick=()=>{state.roce={...RB};syncRoceSliders();updateRoce();};
+  $('#roceTarget').onclick=()=>{state.roce={...state.roce,invd:55,payd:75,recd:28};syncRoceSliders();updateRoce();};
+  $('#runSims').onclick=()=>runSims();roceBuilt=true;
+}
+function syncRoceSliders(){LEVERS.forEach(([k,,,,,f])=>{const i=$('#rl-'+k);i.value=state.roce[k];$('#rl-'+k+'-v').textContent=f(state.roce[k]);});}
+function edges(){const tree=$('#tree'),svg=$('#treeLines');svg.innerHTML='';const R=tree.getBoundingClientRect();
+  const E=[['roce','ebit'],['roce','ce'],['ebit','rev'],['ebit','cogs'],['ebit','opex'],['ebit','ap'],['ebit','da'],['ce','fa'],['ce','nwc'],['ce','oth'],['nwc','inv'],['nwc','rec'],['nwc','pay']];
+  E.forEach(([a,b])=>{const A=$('#n-'+a).getBoundingClientRect(),B=$('#n-'+b).getBoundingClientRect();const x1=A.right-R.left,y1=A.top+A.height/2-R.top,x2=B.left-R.left,y2=B.top+B.height/2-R.top,mx=(x1+x2)/2;
+    S('path',{d:`M${x1},${y1}C${mx},${y1} ${mx},${y2} ${x2},${y2}`,fill:'none',stroke:'#cfd4dc','stroke-width':1.5},svg);});}
+function updateRoce(){
+  const s=roceCalc(state.roce),b=roceCalc(RB);
+  const show=(id,v,bv,f,goodUp=true)=>{const n=$('#n-'+id);$('.nv',n).textContent=f(v);$('.nb',n).textContent='Base '+f(bv);const d=v-bv;const rel=Math.abs(bv)>0?d/Math.abs(bv)*100:0;
+    $('.nd',n).innerHTML=Math.abs(rel)<0.05?'<span class="neu">—</span>':`<span class="${(d>0)===goodUp?'pos':'neg'}" style="font-weight:600">${d>0?'▲':'▼'} ${id==='roce'?fmt(Math.abs(d),1)+' pts':fmt(Math.abs(rel),1)+'%'}</span>`;};
+  const cr=v=>'₹'+fmt(v);
+  show('roce',s.roce,b.roce,v=>fmt(v,1)+'%');show('ebit',s.ebit,b.ebit,cr);show('ce',s.ce,b.ce,cr,false);show('rev',s.rev,b.rev,cr);show('cogs',s.cogs,b.cogs,cr,false);show('opex',s.opex,b.opex,cr,false);show('ap',s.ap,b.ap,cr,false);show('da',s.da,b.da,cr,false);
+  show('fa',s.fa,b.fa,cr,false);show('nwc',s.nwc,b.nwc,cr,false);show('oth',s.oth,b.oth,cr,false);show('inv',s.inv,b.inv,cr,false);show('rec',s.rec,b.rec,cr,false);show('pay',s.pay,b.pay,cr,true);
+  $('#n-ebit .nb').textContent=`Base ${cr(b.ebit)} · margin ${fmt(s.ebitm,1)}%`;$('#n-ce .nb').textContent=`Base ${cr(b.ce)} · turns ${fmt(s.turn,2)}×`;
+  edges();
+  // tornado
+  const rows=LEVERS.map(([k,l,mn,mx,st,f,rng,u])=>{const lo=clamp(state.roce[k]-rng,mn,mx),hi=clamp(state.roce[k]+rng,mn,mx);const rl=roceCalc({...state.roce,[k]:lo}).roce,rh=roceCalc({...state.roce,[k]:hi}).roce;
+    return {label:l.replace(' (base price)','').replace(' (₹ Cr)',''),range:`${f(lo)} → ${f(hi)}`,lo:rl,hi:rh,loL:'At '+f(lo),hiL:'At '+f(hi),span:Math.abs(rh-rl)};}).sort((a,b)=>b.span-a.span);
+  tornado($('#chTornado'),{rows,base:s.roce});
+  runSims();
+}
+function randn(){let u=0,v=0;while(!u)u=Math.random();while(!v)v=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);}
+function runSims(){const n=clamp(+$('#nSims').value||4593,100,50000);const p=state.roce;const out=new Float64Array(n);
+  for(let i=0;i<n;i++)out[i]=roceCalc({...p,vol:p.vol+3*randn(),price:p.price+2*randn(),cogs:p.cogs+1.5*randn(),ap:p.ap+.7*randn(),opex:p.opex+.8*randn(),invd:Math.max(10,p.invd+8*randn())}).roce;
+  const sorted=[...out].sort((a,b)=>a-b),q=f=>sorted[Math.floor(f*(n-1))];const med=peerMed('roce');const pAbove=out.filter(v=>v>med).length/n*100;const base=roceCalc(RB).roce;const pBase=out.filter(v=>v>base).length/n*100;
+  $('#simStats').innerHTML=[['P10',fmt(q(.1),1)+'%'],['P50',fmt(q(.5),1)+'%'],['P90',fmt(q(.9),1)+'%'],['P(ROCE > base '+fmt(base,0)+'%)',fmt(pBase,0)+'%'],['P(ROCE > peer median '+med+'%)',fmt(pAbove,0)+'%']].map(([l,v])=>`<div class="stat"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+  histogram($('#chHist'),{values:sorted,bins:36,markers:[{v:q(.1),label:'P10',c:'#6b7280',dash:1},{v:q(.5),label:'P50',c:'#16191f'},{v:q(.9),label:'P90',c:'#6b7280',dash:1},{v:med,label:'Peer median',c:C.s2,w:2}]});}
+
+// ---- Pricing page ----
+let priceBuilt=false;
+function buildPricing(){
+  seg($('#catSeg'),Object.entries(PRICE_CATS).map(([k,v])=>[k,v.n]),state.cat,k=>{state.cat=k;buildPriceCtl();updatePricing();});
+  $$('#presetSeg button').forEach(b=>b.onclick=()=>{$$('#presetSeg button').forEach(x=>x.classList.remove('on'));b.classList.add('on');const k=state.cat,base=priceBase(k);
+    state.price[k]=b.dataset.p==='base'?base:b.dataset.p==='price'?{...base,mrp:Math.round(base.mrp*1.08)}:{...base,disc:base.disc+10,scheme:base.scheme+1.5};buildPriceCtl();updatePricing();});
+  buildPriceCtl();priceBuilt=true;}
+function buildPriceCtl(){const k=state.cat,b=PRICE_CATS[k],s=state.price[k];const ctl=$('#priceCtl');ctl.innerHTML='';
+  $('#catNote').textContent=`${b.n} · ${b.pack} · elasticity ${b.e}`;
+  [['mrp','MRP (₹)',Math.round(b.mrp*.8),Math.round(b.mrp*1.3),1,v=>'₹'+fmt(v),b.mrp],['disc','Consumer discount',0,60,0.5,v=>fmt(v,1)+'%',b.disc],['scheme','Retailer schemes',0,12,0.5,v=>fmt(v,1)+'%',b.scheme],['inf','RM & packing inflation',-10,30,1,v=>sgn(v,0,'%'),0]]
+    .forEach(([key,l,mn,mx,st,f,bv])=>{const i=slider(ctl,{id:'pc-'+key,label:l,min:mn,max:mx,step:st,value:s[key],fmtV:f,base:bv});i.addEventListener('input',()=>{s[key]=+i.value;updatePricing();});});}
+function updatePricing(){const k=state.cat,b=PRICE_CATS[k],s=state.price[k];const B=priceCalc(k,priceBase(k)),X=priceCalc(k,s);
+  const dc=v=>v>0?'pos':v<0?'neg':'neu';
+  $('#priceKpis').innerHTML=[kpi({l:'Net realisation / unit',v:'₹'+fmt(X.nr,2),d:sgn(X.nr-B.nr,2)+' vs base',cls:dc(X.nr-B.nr)}),kpi({l:'Volume (units)',v:fmt(X.vol),d:sgn((X.vol/B.vol-1)*100,1,'%')+' vs base',cls:dc(X.vol-B.vol)}),
+    kpi({l:'Net revenue',v:'₹'+fmt(X.rev/1e5,1),u:'L',d:sgn((X.rev/B.rev-1)*100,1,'%')+' vs base',cls:dc(X.rev-B.rev)}),kpi({l:'Marginal contribution',v:'₹'+fmt(X.mc/1e5,1),u:'L',d:sgn((X.mc-B.mc)/1e5,1)+' L vs base',cls:dc(X.mc-B.mc)}),
+    kpi({l:'Contribution margin',v:fmt(X.mcPct,1)+'%',d:sgn(X.mcPct-B.mcPct,1,' pts'),cls:dc(X.mcPct-B.mcPct)})].join('');
+  waterfall($('#chUnit'),{steps:[{label:'MRP',value:X.mrp,kind:'total',color:'#3b4a63'},{label:'Tax/chan.',value:-X.tax},{label:'Schemes',value:-X.scheme},{label:'Discount',value:-X.disc},{label:'Net real.',value:X.nr,kind:'total',color:C.s1},
+    {label:'Raw mat.',value:-X.rm},{label:'Packing',value:-X.pm},{label:'Variable',value:-X.vc},{label:'Freight',value:-X.fr},{label:'Contrib.',value:X.mcU,kind:'total',color:X.mcU>=0?'#0b7a1e':C.crit}],fmtV:v=>fmt(v,1),height:260,upBad:false});
+  const r=(l,a,c,ta,tc,cls='')=>`<tr class="${cls}"><td>${l}</td><td class="n">${a}</td><td class="n">${c}</td><td class="n">${ta??''}</td><td class="n">${tc??''}</td></tr>`;const L=v=>fmt(v/1e5,2);
+  $('#tblPrice').innerHTML=`<table><thead><tr><th>Particulars</th><th class="n">Base /u</th><th class="n">Scen. /u</th><th class="n">Base ₹L</th><th class="n">Scen. ₹L</th></tr></thead><tbody>
+   ${r('Volume sold',fmt(B.vol),fmt(X.vol))}${r('MRP',fmt(B.mrp,2),fmt(X.mrp,2))}${r('Tax &amp; channel margin',fmt(B.tax,2),fmt(X.tax,2))}${r('Retailer schemes',fmt(B.scheme,2),fmt(X.scheme,2))}${r('Consumer discounts',fmt(B.disc,2),fmt(X.disc,2))}
+   ${r('Net realisation / revenue',fmt(B.nr,2),fmt(X.nr,2),L(B.rev),L(X.rev),'tot')}<tr class="sec"><td colspan="5">Variable cost</td></tr>
+   ${r('Raw material',fmt(B.rm,2),fmt(X.rm,2),L(B.rm*B.vol),L(X.rm*X.vol))}${r('Packing material',fmt(B.pm,2),fmt(X.pm,2),L(B.pm*B.vol),L(X.pm*X.vol))}${r('Variable conversion',fmt(B.vc,2),fmt(X.vc,2),L(B.vc*B.vol),L(X.vc*X.vol))}${r('Freight',fmt(B.fr,2),fmt(X.fr,2),L(B.fr*B.vol),L(X.fr*X.vol))}
+   ${r('Marginal contribution',fmt(B.mcU,2),fmt(X.mcU,2),L(B.mc),L(X.mc),'tot')}${r('Contribution %',fmt(B.mcPct,1)+'%',fmt(X.mcPct,1)+'%','','','hl')}</tbody></table>`;
+  // heatmap
+  const mSteps=[-15,-10,-5,0,5,10,15],dSteps=[0,5,10,15,20,25,30];
+  const vals=mSteps.map(m=>dSteps.map(d=>(priceCalc(k,{...s,mrp:b.mrp*(1+m/100),disc:d}).mc-B.mc)/1e5));
+  const mi=mSteps.reduce((bi,m,i)=>Math.abs(b.mrp*(1+m/100)-s.mrp)<Math.abs(b.mrp*(1+mSteps[bi]/100)-s.mrp)?i:bi,0),di=dSteps.reduce((bi,d,i)=>Math.abs(d-s.disc)<Math.abs(dSteps[bi]-s.disc)?i:bi,0);
+  heatmap($('#chHeat'),{rowL:mSteps.map(m=>`${m>0?'+':''}${m}% (₹${fmt(b.mrp*(1+m/100))})`),colL:dSteps.map(d=>d+'%'),vals,cur:[mi,di]});
+  let best=[0,0];vals.forEach((row,i)=>row.forEach((v,j)=>{if(v>vals[best[0]][best[1]])best=[i,j];}));
+  $('#heatInsight').innerHTML=`For <b>${b.n}</b> (elasticity ${b.e}), the largest profit pool on this grid is at <b>MRP ${mSteps[best[0]]>0?'+':''}${mSteps[best[0]]}%</b> with a <b>${dSteps[best[1]]}% discount</b>: <b>₹${sgn(vals[best[0]][best[1]],1)} L</b> vs base. ${b.e>1?'Demand is elastic here, so deep discounts destroy value quickly.':'Demand is inelastic here, so there is room to take price.'}`;
+}
+
+// ---- Ops page ----
+let opsBuilt=false;
+function buildOps(){
+  seg($('#opsCat'),[['all','All categories'],...CATS.map(c=>[c,c])],state.opsCat,k=>{state.opsCat=k;updateOps();});
+  const km=$('#kmRate');km.oninput=()=>{state.km=+km.value;drawTrans();};
+  const ctl=$('#liqCtl');ctl.innerHTML='<h3 style="font-size:13px;margin:0 0 2px">Markdown by category</h3><p class="sub" style="font-size:12px;color:var(--ink-3);margin:0 0 4px">Optimal = maximises P&amp;L vs doing nothing</p>';
+  CATS.forEach(c=>{const opt=bestDisc(c);const i=slider(ctl,{id:'lq-'+c.replace(/\W/g,''),label:`${c} <em>optimal ${opt}%</em>`,min:0,max:60,step:1,value:state.liq[c],fmtV:v=>v+'%'});i.addEventListener('input',()=>{state.liq[c]=+i.value;drawLiq();});});
+  const b=document.createElement('button');b.className='btn primary';b.style.marginTop='10px';b.textContent='Apply optimal markdowns';b.onclick=()=>{CATS.forEach(c=>{state.liq[c]=bestDisc(c);const id='lq-'+c.replace(/\W/g,'');$('#'+id).value=state.liq[c];$('#'+id+'-v').textContent=state.liq[c]+'%';});drawLiq();};ctl.appendChild(b);
+  opsBuilt=true;}
+const inCat=c=>state.opsCat==='all'||state.opsCat===c;
+function updateOps(){
+  const totalUnits=AGE.reduce((a,r)=>a+r.v.reduce((x,y)=>x+y,0),0);const over180=AGE.reduce((a,r)=>a+r.v[4]+r.v[5],0);
+  $('#opsKpis').innerHTML=[kpi({l:'Expired inventory',v:'73.6K',u:'units',d:'▲ Write-off exposure',cls:'neg'}),kpi({l:'Expiring in 3 months',v:'47.3K',u:'units',d:'Liquidation candidates',cls:'neg'}),
+    kpi({l:'YTD write-off',v:'0.86%',d:'of revenue · target < 0.5%',cls:'neg'}),kpi({l:'Inventory days',v:'75',u:'days',d:`peer median ${peerMed('invd')} days`,cls:'neg'}),
+    kpi({l:'Stock > 180 days',v:fmt(over180)+'K',u:'units',d:fmt(over180/totalUnits*100,0)+'% of total stock',cls:'neg'}),kpi({l:'OTIF',v:'91.2%',d:'target 95%',cls:'neg'}),kpi({l:'Forecast accuracy',v:'72%',d:'target 80%',cls:'neg'})].join('');
+  legend($('#lgAge'),AGE_KEYS.map((k,i)=>[AGE_COLORS[i],k]));
+  const rows=AGE.filter(r=>inCat(r.c));stackedH($('#chAge'),{rows,keys:AGE_KEYS,colors:AGE_COLORS,fmtV:v=>fmt(v)+'K',labelW:118,row:42});
+  const sel=rows.reduce((a,r)=>a+r.v.reduce((x,y)=>x+y,0),0),old=rows.reduce((a,r)=>a+r.v[3]+r.v[4]+r.v[5],0);
+  $('#ageInsight').innerHTML=`<b>${fmt(old/sel*100,0)}% of ${state.opsCat==='all'?'all':state.opsCat} stock (${fmt(old)}K units) is over 90 days old.</b> ${state.opsCat==='all'||state.opsCat==='Non-Carbonated'?'Non-Carbonated holds 27K units aged over 365 days, the most urgent write-off risk.':'Prioritise this category in the liquidation plan below.'}`;
+  // city bullet
+  const el=$('#chCity');const row=46,h=CITIES.length*row+20;const {svg,w}=svgIn(el,h);const x0=86,x1=w-90,mx=130,X=v=>x0+v/mx*(x1-x0);
+  [0,50,100].forEach(t=>{S('line',{x1:X(t),x2:X(t),y1:0,y2:h-18,class:'gl'},svg);T(svg,X(t),h-4,t+'K',{class:'axis','text-anchor':'middle'});});
+  CITIES.forEach((c,i)=>{const y=8+i*row,u=c.s/c.cap*100;T(svg,x0-10,y+13,c.n,{class:'lbl','text-anchor':'end'});S('rect',{x:x0,y,width:X(c.cap)-x0,height:18,rx:4,fill:'#eef0f3'},svg);
+    const p=S('path',{d:hbarPath(x0,X(c.s),y+3,12),fill:u>=88?C.s2:C.s1},svg);S('line',{x1:X(c.cap),x2:X(c.cap),y1:y-3,y2:y+21,stroke:'#16191f','stroke-width':2},svg);
+    T(svg,X(c.cap)+8,y+13,`${fmt(u,0)}% util.`,{class:'val'+(u>=88?' hl':'')});hover(p,()=>`<b>${c.n}</b>${trow(u>=88?C.s2:C.s1,'Stock',c.s+'K')}${trow('#16191f','Capacity',c.cap+'K')}<span>${fmt(u,0)}% utilisation</span>`);});
+  drawTrans();
+  lineChart($('#chService'),{x:SERVICE.m,series:[{name:'OTIF',color:C.s1,values:SERVICE.otif},{name:'Forecast acc.',color:C.s2,values:SERVICE.fa}],fmtV:v=>fmt(v,1)+'%',axisF:v=>fmt(v)+'%',height:250,lo:60,hi:100,refs:[{v:95,label:'OTIF tgt 95%'},{v:80,label:'FA tgt 80%'}]});
+  drawLiq();
+}
+function drawTrans(){$('#kmVal').textContent='₹'+state.km+' / km';const rows=TRANS.filter(t=>inCat(t.c)).map(t=>{const tr=t.t38*state.km/38,rc=t.cost+tr;return {...t,tr,rc,g0:(t.sp-t.cost)/t.sp*100,g1:(t.sp-rc)/t.sp*100};});
+  $('#tblTrans').innerHTML=`<table><thead><tr><th>SKU</th><th>Lane</th><th class="n">SP</th><th class="n">Landed cost</th><th class="n">Freight</th><th class="n">Cost after freight</th><th class="n">GM % before</th><th class="n">GM % after</th><th style="width:16%">GM erosion</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${r.sku}</td><td><span style="color:var(--ink-3)">${r.from} → ${r.to}</span></td><td class="n">${fmt(r.sp)}</td><td class="n">${fmt(r.cost,1)}</td><td class="n">${fmt(r.tr,1)}</td><td class="n">${fmt(r.rc,1)}</td><td class="n">${fmt(r.g0,1)}%</td><td class="n"><span class="pill ${r.g1<20?'p-bad':r.g1<30?'p-warn':'p-good'}">${fmt(r.g1,1)}%</span></td><td><div class="minibar"><span style="left:0;width:${clamp(r.g0,0,100)}%;background:#c5cad3"></span><span style="left:0;width:${clamp(r.g1,0,100)}%;background:${C.s1}"></span></div></td></tr>`).join('')}</tbody></table>`;
+  const bad=rows.filter(r=>r.g1<20).length;const avg=rows.reduce((a,r)=>a+(r.g0-r.g1),0)/(rows.length||1);
+  $('#transInsight').innerHTML=`At ₹${state.km}/km, <b>${bad} of ${rows.length} transferred SKUs fall below a 20% GM floor</b>, with an average erosion of <b>${fmt(avg,1)} pts</b>. Large packs (2 L) on Delhi→Mumbai are the worst. Make them in the West or serve them from the nearest plant.`;}
+function drawLiq(){const rows=LIQ.filter(r=>inCat(r.c));const L=liqCalc(rows,state.liq);
+  $('#liqStats').innerHTML=[['Units at risk',fmt(L.units)],['Units cleared',fmt(L.cleared)+` (${fmt(L.cleared/L.units*100,0)}%)`],['Cash recovered','₹'+fmt(L.rec/1e5,2)+' L'],['Write-off avoided','₹'+fmt((L.woB-L.woA)/1e5,2)+' L'],['Net P&L vs do-nothing',(L.gain>=0?'+':'−')+'₹'+fmt(Math.abs(L.gain)/1e5,2)+' L']].map(([l,v])=>`<div class="stat"><div class="l">${l}</div><div class="v">${v}</div></div>`).join('');
+  $('#tblLiq').innerHTML=`<table><thead><tr><th>SKU</th><th>Category</th><th class="n">Units at risk</th><th class="n">MRP</th><th class="n">SP / unit</th><th class="n">Disc.</th><th class="n">Disc. SP</th><th class="n">Cost / unit</th><th class="n">GM % orig.</th><th class="n">GM % revised</th><th class="n">Sell-through</th><th class="n">P&amp;L vs do-nothing ₹</th></tr></thead><tbody>${L.out.map(r=>`<tr><td>${r.sku}</td><td style="color:var(--ink-3)">${r.c}</td><td class="n">${fmt(r.u)}</td><td class="n">${fmt(r.mrp)}</td><td class="n">${fmt(r.sp)}</td><td class="n">${fmt(r.d*100)}%</td><td class="n">${fmt(r.nsp,1)}</td><td class="n">${fmt(r.cost,1)}</td><td class="n">${fmt(r.gm0,1)}%</td><td class="n ${r.gm1<0?'neg':''}">${fmt(r.gm1,1)}%</td><td class="n">${fmt(r.s*100,0)}%</td><td class="n ${r.gain>=0?'pos':'neg'}">${sgn(r.gain,0)}</td></tr>`).join('')}</tbody></table>`;}
+
+/* =====================================================================
+   ROUTER
+   ===================================================================== */
+const RENDER={summary:renderSummary,strategy:renderStrategy,finance:renderFinance,
+  roce:()=>{if(!roceBuilt)buildRoce();updateRoce();},pricing:()=>{if(!priceBuilt)buildPricing();updatePricing();},ops:()=>{if(!opsBuilt)buildOps();updateOps();}};
+function go(p){if(!RENDER[p])p='summary';state.page=p;$$('.page').forEach(s=>s.classList.toggle('on',s.id==='p-'+p));$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.p===p));
+  if(location.hash!=='#'+p)history.replaceState(null,'','#'+p);RENDER[p]();window.scrollTo({top:0,behavior:'instant'});}
+$$('#nav button').forEach(b=>b.onclick=()=>go(b.dataset.p));
+document.addEventListener('click',e=>{const a=e.target.closest('[data-go]');if(a)go(a.dataset.go);});
+seg($('#costSeg'),[['total','Total'],['rm','Raw material'],['pk','Packaging'],['vo','Variable overhead']],'total',k=>{state.cost=k;drawBridge();});
+let rz;addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>RENDER[state.page](),150);});
+go((location.hash||'#summary').slice(1));
+</script>
+</body>
+</html>
