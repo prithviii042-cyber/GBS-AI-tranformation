@@ -67,7 +67,16 @@ The page is data-driven where it counts — edit these JS arrays near the bottom
 
 ## FMCG CXO Insights Cockpit (`cxo-dashboard.html`)
 
-A standalone, offline, light-theme HTML dashboard for CXOs. It links strategy, financials and operations for an illustrative FMCG company ("Company ABC") and includes peer benchmarking.
-Tabs: CXO Summary · Market & Competitive Position · Performance & Peer Benchmark · ROCE Driver Tree (with Monte-Carlo) ·
-Pricing & Profitability simulator · Inventory & Supply Chain (freight and liquidation simulators). Open it in any browser.
-Peer metrics other than revenue and PAT% are indicative and should be validated before external use.
+A standalone, light-theme HTML dashboard for CXOs. It links strategy, financials and operations for an illustrative FMCG company ("Company ABC") and benchmarks it against listed peers.
+Open it in any browser. Each tab fits on one screen with no scrolling; detail lives in drill-through drawers.
+
+- **Executive**: the strategy → finance → operations story, a peer strip, five sized moves and a watch-list.
+- **Strategic IQ**: market size, a growth-vs-margin peer map, revenue and PAT peer bars, the growth gap and the mix.
+- **Financial IQ**: revenue and PAT trend, Beverages categories, the EBITDA shift, the cost bridge, contribution by category, and a ROCE placeholder.
+- **Operational IQ**: stock ageing, depot capacity, OTIF and forecast accuracy, freight erosion and markdown gains.
+
+To open a drill-through, double-click a tile marked ⤢, click its button, or click a company. Drill-throughs include the peer scorecard and profiles, the five-year view, regions, raw-material variance, and the pricing, freight and liquidation simulators.
+
+**ROCE visual:** set `ROCE_EMBED_URL` near the top of the script to the URL of the existing ROCE driver tree, and it will embed in the Financial IQ tile.
+
+Peer metrics other than revenue and PAT % are indicative and should be validated before external use.
