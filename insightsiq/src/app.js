@@ -24,9 +24,9 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 
 /* ---------- views & tint ---------- */
 function view(id){$$('.view').forEach(v=>v.classList.toggle('on',v.id===id));}
-function tint(I){const r=document.documentElement.style;if(!I){['--c1','--c2','--c3','--c4','--c5'].forEach(k=>r.removeProperty(k));return;}
+function tint(I){return; /* one light field everywhere, for consistency */ const r=document.documentElement.style;if(!I){['--c1','--c2','--c3','--c4','--c5'].forEach(k=>r.removeProperty(k));return;}
   r.setProperty('--c1',`color-mix(in srgb,${I.a} 90%,white)`);r.setProperty('--c2',`color-mix(in srgb,${I.b} 55%,white)`);r.setProperty('--c3',`color-mix(in srgb,${I.a} 55%,#ffd9c2)`);r.setProperty('--c4',`color-mix(in srgb,${I.b} 30%,#d9ccff)`);r.setProperty('--c5',`color-mix(in srgb,${I.a} 60%,white)`);}
-const personaChips=()=>PERSONAS.map(([k,n,c])=>`<button class="chip${A.persona===k?' on':''}" data-persona="${k}"><i style="background:${c}"></i>${n}</button>`).join('');
+const personaChips=()=>PERSONAS.map(([k,n,c])=>`<button class="chip${A.persona===k?' on':''}" data-persona="${k}">${n}</button>`).join('');
 const gbar=(crumbs,right='')=>`<div class="gbar glass"><a class="mark" data-href="#/"><b>IQ</b><span>Insights IQ</span></a><div class="crumbs">${crumbs}</div><div class="sp"></div>${right}</div>`;
 const crumb=(...p)=>p.map((x,i)=>i===p.length-1?`<b>${x[0]}</b>`:`<a data-href="${x[1]}">${x[0]}</a>`).join('<i>/</i>');
 const sib=(cur)=>{const I=INDM[A.ind],b=`#/i/${I.id}`;return [['value-chain','flow','Value chain'],['roce','tree','ROCE'],['kpis','book','KPIs']].map(([h,i,n])=>`<a class="gbtn${cur===h?' dk':''}" data-href="${b}/${h}">${ic(i)}${n}</a>`).join('')+`<a class="gbtn ai" data-href="${b}/iq/exec">${ic('spark')}Insight IQ</a>`;};
@@ -55,13 +55,13 @@ function showHub(){const I=INDM[A.ind],live=!!I.live;view('v-hub');
     {n:'ROCE drivers',i:'tree',h:'roce',p:'SB',d:'How margin and capital turns build return on capital, with levers you can move.',pk:live?['44.0%','ROCE · 2.34× capital turns']:['Template','driver tree']},
     {n:'KPI repository',i:'book',h:'kpis',p:'F',d:'Every KPI with its definition, formula, frequency, level and persona.',pk:[String(ALLK.length),'KPIs across 13 functions']}];
   const Q=[
-    {n:'Strategic IQ',i:'compass',h:'iq/strat',p:'SB',tint:'#7c8cff',d:'Market size, competitors and peer comparatives.',pk:['5.9%','growth vs 7.89% market']},
-    {n:'Financial IQ',i:'chart',h:'iq/fin',p:'SB',tint:'#3fd0a0',d:'Group P&L, Beverages unit economics, pricing and returns.',pk:['15.2%','PAT margin, a five-year high']},
-    {n:'Operational IQ',i:'layers',h:'iq/ops',p:'F',tint:'#ffad5c',d:'Thirteen functions, each with a dashboard and KPI journey.',pk:[String(iqs.bad),'KPIs to act on now']}];
+    {n:'Strategic IQ',i:'compass',h:'iq/strat',p:'SB',d:'Market size, competitors and peer comparatives.',pk:['5.9%','growth vs 7.89% market']},
+    {n:'Financial IQ',i:'chart',h:'iq/fin',p:'SB',d:'Group P&L, Beverages unit economics, pricing and returns.',pk:['15.2%','PAT margin, a five-year high']},
+    {n:'Operational IQ',i:'layers',h:'iq/ops',p:'F',d:'Thirteen functions, each with a dashboard and KPI journey.',pk:[String(iqs.bad),'KPIs to act on now']}];
   const door=(o,iq)=>{const rec=A.persona&&o.p.includes(A.persona),dim=A.persona&&!rec;
     return `<a class="door glass${iq?' iq':''}${rec?' rec':''}${dim?' dim':''}" data-href="#/i/${I.id}/${o.h}" tabindex="0" style="--tint:${o.tint||'#9fb0ff'}">
       ${iq&&!live?'<span class="badge b-tpl tag2"><i></i>Not connected</span>':''}${rec?'<span class="badge b-l1 tag2">For you</span>':''}
-      <span class="ic" style="color:${o.tint||'#3b4fd8'}">${ic(o.i)}</span><h3>${o.n}</h3><p>${o.d}</p>
+      <span class="ic">${ic(o.i)}</span><h3>${o.n}</h3><p>${o.d}</p>
       <div class="peek">${live||!iq?`<b>${o.pk[0]}</b><span>${o.pk[1]}</span>`:'<span>Goes live once data is connected</span>'}</div>
       <span class="open">Open ${ic('arrow')}</span></a>`;};
   $('#v-hub').innerHTML=`<div class="hero">
@@ -92,7 +92,7 @@ function showVC(){const I=INDM[A.ind];view('v-vc');const b=`#/i/${I.id}`;
       <a class="gbtn dk" data-href="#/i/fmcg/value-chain" style="align-self:flex-start;margin-top:auto">See the live FMCG value chain ${ic('arrow')}</a></div></div>`;return;}
   const stK=s=>s.fns.flatMap(f=>fk(f));
   const sc=VC_FMCG.map(s=>({s,c:counts(stK(s))}));const worst=[...sc].sort((x,y)=>(y.c.bad/(y.c.bad+y.c.warn+y.c.good))-(x.c.bad/(x.c.bad+x.c.warn+x.c.good)));
-  const li=([f,i])=>{const k=kobj(f,i),s=kst(k);return `<li data-href="${b}/iq/ops/${f}/${i}" title="${esc(k.def)}"><i style="background:${SC[s]}"></i><span>${k.n}</span><b>${kv(k.a,k.u)}<small>/ ${kvp(k.t,k.u)}</small></b></li>`;};
+  const li=([f,i])=>{const k=kobj(f,i),s=kst(k);return `<li data-href="${b}/iq/ops/${f}/${i}" title="${esc(k.def)}"><span>${k.n}</span><b class="tc-${s}">${kv(k.a,k.u)}<small>/ ${kvp(k.t,k.u)}</small></b></li>`;};
   $('#v-vc').innerHTML=top+`<div class="pg">
     <div class="pg-h"><div><div class="eyebrow">FMCG · Company ABC</div><h1>Value leaks most in ${worst[0].s.n} and ${worst[1].s.n}</h1><p>Five stages, the functions that run them and the KPIs that show how each is doing · click a KPI or function to open its dashboard</p></div>
       <div class="r">${Object.entries(SL).map(([k,n])=>`<span class="sdot s-${k}">${n}</span>`).join('')}</div></div>
@@ -102,8 +102,8 @@ function showVC(){const I=INDM[A.ind];view('v-vc');const b=`#/i/${I.id}`;
       <div class="call">${ic('spark')}<span>${s.call}${s.deep?` · <a data-href="${b}/iq/ops/supply" style="font-weight:800;cursor:pointer">deep dive →</a>`:''}</span></div><span class="arr">${ic('arrow')}</span></div>`).join('')}</div>
     <div class="vc-low">
       <div class="pane glass"><h3>${worst[0].s.n} has the highest share of KPIs off target</h3><div class="sub">All KPIs of the functions in each stage, by status</div><div class="fig" id="f-vcs"></div></div>
-      <div class="pane glass"><h3>Enablers across the chain</h3><div class="sub">Functions that support every stage · dots = KPIs by status</div>
-        <div class="ens">${ENABLERS.map(f=>{const K=fk(f),c=counts(K);return `<div class="en" data-href="${b}/iq/ops/${f==='finance'?'finance':f}"><span class="ic">${ic(FN[f].i)}</span><b>${FN[f].n.split(':')[0]}</b><span>${c.good} of ${K.length} on track</span><div class="dots">${K.map(k=>`<i style="background:${SC[kst(k)]}" title="${esc(k.n)}"></i>`).join('')}</div></div>`;}).join('')}</div></div>
+      <div class="pane glass"><h3>Enablers across the chain</h3><div class="sub">Functions that support every stage · bar = KPIs by status</div>
+        <div class="ens">${ENABLERS.map(f=>{const K=fk(f),c=counts(K);return `<div class="en" data-href="${b}/iq/ops/${f==='finance'?'finance':f}"><span class="ic">${ic(FN[f].i)}</span><b>${FN[f].n.split(':')[0]}</b><span>${c.good} of ${K.length} on track</span><div class="sbar">${['bad','warn','good'].map(x=>`<i style="flex:${c[x]};background:${SC[x]}"></i>`).join('')}</div></div>`;}).join('')}</div></div>
     </div></div>`;
   requestAnimationFrame(()=>{const el=$('#f-vcs');if(!el)return;const {svg,W,H}=fit(el);const row=Math.min(34,H/5),x0=70,x1=W-70;
     sc.forEach((o,i)=>{const cy=i*row+row/2,tot=o.c.good+o.c.warn+o.c.bad;let x=x0;T(svg,x0-10,cy+4,o.s.n,{class:'lb','text-anchor':'end'});
