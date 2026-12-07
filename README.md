@@ -80,3 +80,22 @@ To open a drill-through, double-click a tile marked ⤢, click its button, or cl
 **ROCE visual:** set `ROCE_EMBED_URL` near the top of the script to the URL of the existing ROCE driver tree, and it will embed in the Financial IQ tile.
 
 Peer metrics other than revenue and PAT % are indicative and should be validated before external use.
+
+## Insights IQ: industry catalog and Insight IQ dashboards (`insightsiq/`)
+
+A liquid-glass web app that grows the CXO cockpit into a multi-industry product. Open **`insightsiq/index.html`** in any browser: it is one self-contained file.
+
+- **Catalog:** 17 industries across 4 sectors. Double-click a card, or select it and press Enter, to open its hub. You can filter by search or by sector.
+- **Industry hub:** 3 cards (value chain, ROCE drivers, KPI repository), then the Insight IQ dashboards (Strategic, Financial, Operational). The persona chips (Function Head, Strategic Layer, Board and Directors) highlight the cards meant for that persona.
+- **Value chain:** Source → Make → Move → Market → Sell, with each stage's functions and KPIs (actual, target, status). A click opens the function dashboard.
+- **ROCE drivers:** a driver tree (ROCE = EBIT margin × capital turns) with levers to move and a sensitivity chart. To link the existing ROCE visual, set `ROCE_EMBED_URL` at the top of the script. It then embeds both here and in the Financial IQ tile.
+- **KPI repository:** 78 KPIs across 13 functions. Each has its definition, formula, frequency, level (L1 or L2–3), personas and status. You can filter by search, function, level and persona.
+- **Insight IQ:** a navy stage rail with Overview, Strategic, Financial and Operational. Each tile shows its status and has an "Ask IQ" button that lists the insights for that page.
+  - **Operational IQ** opens the 13-function hub.
+  - Supply Chain opens the inventory, freight and liquidation deep dive.
+  - Finance opens Financial IQ.
+  - Every other function has its own dashboard: KPI cards, a 12-month trend, a regional split, a scorecard and the gap to target.
+
+FMCG is live, with the Company ABC data. The other 16 industries open as templates: a hub, a value-chain template and the KPI library.
+
+**Source:** `insightsiq/src/` holds the CSS, data, cockpit and app scripts. After editing it, run `insightsiq/build.sh` to rebuild `index.html`. All data is illustrative, and peer metrics other than revenue and PAT % are indicative.

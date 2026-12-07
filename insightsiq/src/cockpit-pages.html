@@ -1,0 +1,128 @@
+<!-- ============ EXECUTIVE ============ -->
+<section class="page on" id="p-exec">
+  <div class="top">
+    <div class="title"><h1>Margins are at a five-year high, but ABC is losing share and leaking value in Beverages operations</h1><p>Double-click any tile, or press ⤢, to drill through to the detail.</p></div>
+    <div class="kpis" id="k-exec"></div>
+  </div>
+  <div class="board">
+    <div class="tile t-story">
+      <div class="th"><div><h3>The story: strategy → finance → operations</h3><p>Each step explains the next. Open a step to see the evidence.</p></div></div>
+      <div class="route" id="route"></div>
+    </div>
+    <div class="tile t-peer drill" data-drill="peers">
+      <div class="th"><div><h3>Efficient with capital, behind on growth and margin</h3><p>ABC (blue) vs 5 listed peers (grey) · tick = peer median</p></div><button class="dbtn" data-drill="peers">⤢ Peers</button></div>
+      <div class="strips" id="strips"></div>
+    </div>
+    <div class="tile t-act">
+      <div class="th"><div><h3>Five moves, sized</h3><p>Values come from the drill-through simulators · click to open</p></div></div>
+      <div class="acts" id="acts"></div>
+    </div>
+    <div class="tile t-watch">
+      <div class="th"><div><h3>Watch-list</h3><p>Flags against target and peer median</p></div></div>
+      <div class="watch" id="watch"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ STRATEGIC ============ -->
+<section class="page" id="p-strat">
+  <div class="top">
+    <div class="title"><h1>A ₹51 L Cr market by 2028, and ABC is growing 2 pts slower than it</h1><p>Market, competitors and peer comparatives · click a company to see its profile</p></div>
+    <div class="kpis" id="k-strat"></div>
+  </div>
+  <div class="board">
+    <div class="tile t-map drill" data-drill="peers">
+      <div class="th"><div><h3>ABC sits in the slow-growth, below-median-margin corner</h3><p>Revenue growth (5-yr CAGR) vs EBITDA margin · bubble = FY24 revenue · dashed = peer medians</p></div><button class="dbtn" data-drill="peers">⤢ Scorecard</button></div>
+      <div class="fig" id="f-map"></div>
+    </div>
+    <div class="tile t-rev drill" data-drill="peers">
+      <div class="th"><div><h3>ABC is a seventh of ITC's size</h3><p>FY24 revenue, ₹ Cr</p></div></div>
+      <div class="fig" id="f-rev"></div>
+    </div>
+    <div class="tile t-pat drill" data-drill="peers">
+      <div class="th"><div><h3>PAT margin is 1 pt below the peer median</h3><p>FY24 PAT, % of revenue · dashed = peer median</p></div></div>
+      <div class="fig" id="f-pat"></div>
+    </div>
+    <div class="tile t-gap drill" data-drill="trend">
+      <div class="th"><div><h3 id="h-gap">Growing at the market rate would add ₹193 Cr a year</h3><p>Revenue indexed, FY20 = 100</p></div><button class="dbtn" data-drill="trend">⤢</button></div>
+      <div class="fig" id="f-gap"></div>
+    </div>
+    <div class="tile t-mix">
+      <div class="th"><div><h3>Food &amp; Beverages is half of ABC, and half of the market</h3><p>Share of FY24 revenue, %</p></div></div>
+      <div class="fig" id="f-mix"></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ FINANCIAL ============ -->
+<section class="page" id="p-fin">
+  <div class="top">
+    <div class="title"><h1>Group margin recovered, but Beverages revenue fell 12% and its costs rose 16%</h1><p>Group P&amp;L, Beverages business unit (₹ Mn), pricing and returns</p></div>
+    <div class="kpis" id="k-fin"></div>
+  </div>
+  <div class="board">
+    <div class="tile t-trend drill" data-drill="trend">
+      <div class="th"><div><h3>Revenue flat for three years; margin back to 15.2%</h3><p>Group revenue, ₹ Cr (bars) · PAT % below</p></div><button class="dbtn" data-drill="trend">⤢</button></div>
+      <div class="fig" id="f-trend" style="flex:1.5"></div>
+      <div class="fig" id="f-patl"></div>
+    </div>
+    <div class="tile t-cat drill" data-drill="cat">
+      <div class="th"><div><h3>Every beverage category shrank in FY24</h3><p>Beverages BU revenue, ₹ Mn · FY23 vs FY24</p></div><button class="dbtn" data-drill="cat">⤢ Regions</button></div>
+      <div class="legend" id="lg-cat"></div>
+      <div class="fig" id="f-cat"></div>
+    </div>
+    <div class="tile t-eb">
+      <div class="th"><div><h3>Non-carbonated margin fell the most: 4 pts</h3><p>EBITDA margin by category, FY23 → FY24</p></div></div>
+      <div class="legend" id="lg-eb"></div>
+      <div class="fig" id="f-eb"></div>
+    </div>
+    <div class="tile t-bridge drill" data-drill="rm">
+      <div class="th"><div><h3 id="h-bridge">Inflation added ₹12 Mn of cost even as volumes fell</h3><p>Beverages variable cost bridge, ₹ Mn</p></div><button class="dbtn" data-drill="rm">⤢ Materials</button></div>
+      <div class="seg" id="seg-cost" style="align-self:flex-start;margin-bottom:6px"></div>
+      <div class="fig" id="f-bridge"></div>
+    </div>
+    <div class="tile t-price drill" data-drill="price">
+      <div class="th"><div><h3>Water earns a third of Dairy's margin per rupee</h3><p>Contribution margin by category at current prices, %</p></div><button class="dbtn" data-drill="price">⤢ Simulator</button></div>
+      <div class="fig" id="f-price"></div>
+    </div>
+    <div class="tile t-roce ph">
+      <div class="th"><div><h3>ROCE driver tree</h3><p>Placeholder for the linked ROCE visual</p></div><button class="dbtn" id="roceOpen">↗ Open</button></div>
+      <div class="mini"><div><span>ROCE</span><b>44.0%</b></div><div><span>EBIT margin</span><b>18.8%</b></div><div><span>Capital turns</span><b>2.34×</b></div></div>
+      <div class="phslot" id="roceSlot"><b>Linked visual goes here</b><span>Set <code>ROCE_EMBED_URL</code> at the top of the script and the existing ROCE driver tree will embed in this tile.</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ OPERATIONAL ============ -->
+<section class="page" id="p-ops">
+  <div class="top">
+    <div class="title"><h1>120.9K units are expired or about to be, and freight erases margin on long lanes</h1><p>Stock health, storage network, service levels, freight and liquidation</p></div>
+    <div class="kpis" id="k-ops"></div>
+  </div>
+  <div class="board">
+    <div class="tile t-age drill" data-drill="age">
+      <div class="th"><div><h3 id="h-age">Over half of all stock is older than 90 days</h3><p>Inventory by age, units '000 · darker = older</p></div><button class="dbtn" data-drill="age">⤢</button></div>
+      <div class="legend" id="lg-age"></div>
+      <div class="fig" id="f-age"></div>
+    </div>
+    <div class="tile t-city">
+      <div class="th"><div><h3>Mumbai is near full; Kolkata has room</h3><p>Stock vs capacity by depot, units '000</p></div></div>
+      <div class="fig" id="f-city"></div>
+    </div>
+    <div class="tile t-svc">
+      <div class="th"><div><h3>Forecast accuracy runs 8 pts short of target</h3><p>FY24 monthly, % · dashed = targets</p></div></div>
+      <div class="legend"><span><i class="ln" style="background:var(--ink)"></i>OTIF</span><span><i class="ln" style="background:var(--brick)"></i>Forecast accuracy</span></div>
+      <div class="fig" id="f-svc"></div>
+    </div>
+    <div class="tile t-frt drill" data-drill="frt">
+      <div class="th"><div><h3 id="h-frt">Freight wipes out up to 37 pts of margin on Delhi → Mumbai</h3><p>Gross margin before → after inter-depot freight, at ₹38/km · 20% floor dashed</p></div><button class="dbtn" data-drill="frt">⤢ Simulator</button></div>
+      <div class="legend"><span><i style="background:var(--prior);border-radius:50%"></i>Before freight</span><span><i style="background:var(--brick);border-radius:50%"></i>After freight</span></div>
+      <div class="fig" id="f-frt"></div>
+    </div>
+    <div class="tile t-liq drill" data-drill="liq">
+      <div class="th"><div><h3 id="h-liq">Smart markdowns on expiring stock</h3><p>Stock expiring within 3 months · optimal markdown per category vs doing nothing</p></div><button class="dbtn" data-drill="liq">⤢ Simulator</button></div>
+      <div class="statrow" id="liqStats"></div>
+      <div class="fig" id="f-liq"></div>
+    </div>
+  </div>
+</section>
