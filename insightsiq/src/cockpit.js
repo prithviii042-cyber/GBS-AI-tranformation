@@ -2,7 +2,7 @@
 const ROCE_EMBED_URL='';   // paste the URL of the existing ROCE driver-tree visual here to embed it in the Financial IQ tile
 
 /* ======================= DATA ======================= */
-const C={brick:'#3b4fd8',brick2:'#8b9cf0',ink:'#0f1b33',peer:'#b7c0ce',prior:'#cdd5e1',good:'#12855a',bad:'#dc3d43',grey:'#7c8798',sand:'#f2b544'};
+const C={brick:'#ffe600',brick2:'#fff27a',ink:'#e6e6ee',peer:'#5f5f6e',prior:'#474755',good:'#3ddc97',bad:'#ff5c5c',grey:'#9a9aa6',sand:'#3a3a46'};
 const PEERS=[
   {n:'ITC',rev:69481,cagr:9.6,ebitda:37.5,pat:29.4,roce:37,ap:2.5,invd:105,wcd:38,note:'Cigarettes-led conglomerate; FMCG-others is a fraction of profit'},
   {n:'HUL',rev:59579,cagr:8.9,ebitda:23.8,pat:17.0,roce:27,ap:9.8,invd:32,wcd:-12,note:'Category leader; negative working capital'},
@@ -19,7 +19,7 @@ const BU={r23:[70.0,66.0,15.0,12.9],r24:[62.0,60.4,11.3,10.33],e23:[10.0,15.0,13
 const BRIDGE={total:{n:'Total',py:68,inf:12,vol:-1},rm:{n:'Raw material',py:34,inf:7.2,vol:-0.5},pk:{n:'Packaging',py:18,inf:3.5,vol:-0.3},vo:{n:'Variable overhead',py:16,inf:1.3,vol:-0.2}};
 const RM=[['Sugar',9.8,12.6],['PET resin',7.4,9.1],['Concentrate',6.2,6.6],['Milk solids',3.9,4.8],['Fruit pulp',3.1,3.6],['Closures',1.5,1.6],['CO₂',1.2,1.3],['Labels',0.9,1.1]];
 const AGEK=['< 30 days','30–60','60–90','90–180','180–365','> 365'];
-const AGEC=['#dbe3ff','#b3c3ff','#8099f5','#5068e0','#2f3fb0','#1a2270'];
+const AGEC=['#3a3a46','#56544c','#a8973a','#d4bd1f','#ffe600','#fff59a'];
 const AGE=[{c:'Carbonated',v:[35,0,9,67,22,0]},{c:'Non-Carbonated',v:[26,6,0,46,0,27]},{c:'Dairy Based',v:[7,11,17,0,0,0]},{c:'Packaged Water',v:[18,7,0,4,0,0]}];
 const CITY=[{n:'Mumbai',s:112,cap:125},{n:'Delhi',s:98,cap:120},{n:'Bangalore',s:51,cap:80},{n:'Kolkata',s:41,cap:70}];
 const TRANS=[
@@ -69,7 +69,7 @@ function hov(n,f,click){n.addEventListener('mousemove',e=>{tip.innerHTML=f();tip
 const tr=(c,n,v)=>`<div class="tr"><i style="background:${c}"></i>${n}<b>${v}</b></div>`;
 const legend=(el,it)=>el.innerHTML=it.map(([c,n,ln])=>`<span><i class="${ln?'ln':''}" style="background:${c}"></i>${n}</span>`).join('');
 function kpi({l,v,u='',d='',c='flat',lead,spark}){return `<div class="kpi${lead?' lead':''}${spark?' hs':''}"><div class="l">${l}</div><div class="v">${v}${u?`<small>${u}</small>`:''}</div><div class="d ${c}">${d}</div>${spark?sparkSvg(spark,lead):''}</div>`;}
-function sparkSvg(v,lead){const w=58,h=22,lo=Math.min(...v),hi=Math.max(...v);const P=v.map((x,i)=>[(i/(v.length-1))*w,h-2-((x-lo)/(hi-lo||1))*(h-4)]);const col=lead?'#a9b6ff':C.brick;return `<svg width="${w}" height="${h}" viewBox="-3 -3 ${w+6} ${h+6}"><polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${P.at(-1)[0]}" cy="${P.at(-1)[1]}" r="3" fill="${col}"/></svg>`;}
+function sparkSvg(v,lead){const w=58,h=22,lo=Math.min(...v),hi=Math.max(...v);const P=v.map((x,i)=>[(i/(v.length-1))*w,h-2-((x-lo)/(hi-lo||1))*(h-4)]);const col=lead?'#111':C.brick;return `<svg width="${w}" height="${h}" viewBox="-3 -3 ${w+6} ${h+6}"><polyline points="${P.map(p=>p.join(',')).join(' ')}" fill="none" stroke="${col}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${P.at(-1)[0]}" cy="${P.at(-1)[1]}" r="3" fill="${col}"/></svg>`;}
 function seg(el,items,on,cb){el.innerHTML=items.map(([k,n])=>`<button data-k="${k}" class="${k===on?'on':''}">${n}</button>`).join('');$$('button',el).forEach(b=>b.onclick=e=>{e.stopPropagation();$$('button',el).forEach(x=>x.classList.remove('on'));b.classList.add('on');cb(b.dataset.k);});el.ondblclick=e=>e.stopPropagation();}
 function slider(p,{id,label,min,max,step,value,f,base}){const d=document.createElement('div');d.className='ctl';d.innerHTML=`<div class="t"><span>${label}${base!==undefined?`<em>base ${f(base)}</em>`:''}</span><b id="${id}-v">${f(value)}</b></div><input type="range" id="${id}" min="${min}" max="${max}" step="${step}" value="${value}" aria-label="${label.replace(/<[^>]+>/g,'')}">`;p.appendChild(d);const i=$('input',d);i.addEventListener('input',()=>$('#'+id+'-v').textContent=f(+i.value));return i;}
 
@@ -114,10 +114,10 @@ function lines(el,{x,series,f=v=>fmt(v),af,lo,hi,refs=[],mr=92}){
   refs.forEach(r=>{S('line',{x1:m.l,x2:W-m.r+6,y1:Y(r.v),y2:Y(r.v),class:'rf'},svg);});
   const ends=[];
   series.forEach(s=>{S('path',{d:s.v.map((v,i)=>`${i?'L':'M'}${X(i)},${Y(v)}`).join(''),fill:'none',stroke:s.c,'stroke-width':s.w||2.25,'stroke-linejoin':'round','stroke-linecap':'round','stroke-dasharray':s.dash||null},svg);
-    s.v.forEach((v,i)=>{if(!s.nodots)S('circle',{cx:X(i),cy:Y(v),r:3.2,fill:s.c,stroke:'#fff','stroke-width':1.5},svg);});ends.push({y:Y(s.v.at(-1)),s});});
+    s.v.forEach((v,i)=>{if(!s.nodots)S('circle',{cx:X(i),cy:Y(v),r:3.2,fill:s.c,stroke:'#17171f','stroke-width':1.5},svg);});ends.push({y:Y(s.v.at(-1)),s});});
   ends.sort((p,q)=>p.y-q.y);for(let i=1;i<ends.length;i++)if(ends[i].y-ends[i-1].y<28)ends[i].y=ends[i-1].y+28;
   ends.forEach(e=>{T(svg,W-m.r+10,e.y-1,e.s.n,{class:'ax'});T(svg,W-m.r+10,e.y+13,f(e.s.v.at(-1)),{class:'vl hl'});});
-  const cr=S('line',{y1:m.t,y2:H-m.b,stroke:'#8a94a8',opacity:0},svg);const ov=S('rect',{x:m.l-8,y:0,width:W-m.l-m.r+16,height:H,fill:'transparent'},svg);
+  const cr=S('line',{y1:m.t,y2:H-m.b,stroke:'#8c8c99',opacity:0},svg);const ov=S('rect',{x:m.l-8,y:0,width:W-m.l-m.r+16,height:H,fill:'transparent'},svg);
   ov.addEventListener('mousemove',e=>{const r=svg.getBoundingClientRect(),px=(e.clientX-r.left)*(W/r.width),i=clamp(Math.round((px-m.l)/((W-m.l-m.r)/(x.length-1))),0,x.length-1);cr.setAttribute('x1',X(i));cr.setAttribute('x2',X(i));cr.setAttribute('opacity',1);tip.innerHTML=`<b>${x[i]}</b>`+series.map(s=>tr(s.c,s.n,f(s.v[i]))).join('')+refs.map(r=>`<span>${r.lab}</span>`).join('');tip.style.opacity=1;mv(e);});
   ov.addEventListener('mouseleave',()=>{cr.setAttribute('opacity',0);tip.style.opacity=0;});
 }
@@ -148,7 +148,7 @@ function waterfall(el,{steps,f=v=>fmt(v,1),upBad=true}){
     const n=b.k==='tot'?S('path',{d:vbar(Y(0),Y(b.b),x,bw),fill:col,class:'gy'},svg):S('rect',{x,y:Y(t),width:bw,height:Math.max(2,Y(bo)-Y(t)),fill:col,rx:3},svg);
     T(svg,x+bw/2,Y(t)-6,b.k==='tot'?f(b.v):sgn(b.v,Math.abs(b.v)<10?2:1),{class:'vl hl','text-anchor':'middle'});
     T(svg,x+bw/2,H-5,b.l,{class:'ax','text-anchor':'middle'});
-    if(i<bs.length-1)S('line',{x1:x+bw,x2:m.l+(i+1)*band+(band-bw)/2,y1:Y(b.b),y2:Y(b.b),stroke:'#8a94a8','stroke-dasharray':'2 3'},svg);
+    if(i<bs.length-1)S('line',{x1:x+bw,x2:m.l+(i+1)*band+(band-bw)/2,y1:Y(b.b),y2:Y(b.b),stroke:'#8c8c99','stroke-dasharray':'2 3'},svg);
     hov(n,()=>`<b>${b.l}</b>${tr(col,b.k==='tot'?'Level':'Change',b.k==='tot'?f(b.v):sgn(b.v,2))}`);});
   S('line',{x1:m.l,x2:W-m.r,y1:Y(0),y2:Y(0),class:'bl'},svg);
 }
@@ -158,9 +158,9 @@ function dumbbell(el,{rows,names,f=v=>fmt(v,1)+'%',lw=118,floor,mxv}){
   tk.forEach(t=>{S('line',{x1:X(t),x2:X(t),y1:2,y2:H-20,class:'gl'},svg);T(svg,X(t),H-4,fmt(t)+'%',{class:'ax','text-anchor':'middle'});});
   if(floor!==undefined)S('line',{x1:X(floor),x2:X(floor),y1:2,y2:H-20,class:'rf'},svg);
   rows.forEach((r,i)=>{const y=6+i*row+row/2;T(svg,x0-12,y+4,r.l,{class:'lb','text-anchor':'end'});
-    S('line',{x1:X(r.a),x2:X(r.b),y1:y,y2:y,stroke:'#cfd6e2','stroke-width':4,'stroke-linecap':'round'},svg);
-    S('circle',{cx:X(r.a),cy:y,r:6,fill:C.prior,stroke:'#fff','stroke-width':2},svg);const bad=floor!==undefined&&r.b<floor;S('circle',{cx:X(r.b),cy:y,r:6.5,fill:C.brick,stroke:'#fff','stroke-width':2},svg);
-    const d=r.b-r.a;T(svg,W-4,y+4,d===0?'flat':sgn(d,1,' pts'),{class:'dl '+(d<0?'dn':d>0?'up':''),'text-anchor':'end',fill:d===0?'#5f6b82':null});
+    S('line',{x1:X(r.a),x2:X(r.b),y1:y,y2:y,stroke:'#4a4a57','stroke-width':4,'stroke-linecap':'round'},svg);
+    S('circle',{cx:X(r.a),cy:y,r:6,fill:C.prior,stroke:'#17171f','stroke-width':2},svg);const bad=floor!==undefined&&r.b<floor;S('circle',{cx:X(r.b),cy:y,r:6.5,fill:C.brick,stroke:'#17171f','stroke-width':2},svg);
+    const d=r.b-r.a;T(svg,W-4,y+4,d===0?'flat':sgn(d,1,' pts'),{class:'dl '+(d<0?'dn':d>0?'up':''),'text-anchor':'end',fill:d===0?'#8c8c99':null});
     if(row>30){let left=r.b<r.a;if(left&&X(r.b)-x0<44)left=false;const xo=left?X(r.b)-11:(r.b<r.a?Math.max(X(r.b),X(r.a))+11:X(r.b)+11);T(svg,xo,y+4,f(r.b),{class:'vl hl halo','text-anchor':left?'end':'start'});}
     const hit=S('rect',{x:0,y:y-row/2,width:W,height:row,fill:'transparent'},svg);hov(hit,()=>`<b>${r.l}</b>${tr(C.prior,names[0],f(r.a))}${tr(C.brick,names[1],f(r.b))}<span>Change ${sgn(d,1,' pts')}${bad?' · below floor':''}</span>`);});
 }
@@ -168,7 +168,7 @@ function scatter(el,{pts,click}){
   const {svg,W,H}=fit(el);const m={t:16,r:26,b:36,l:42};const xs=ticks(0,Math.max(...pts.map(p=>p.x))*1.1,5),ys=ticks(Math.min(...pts.map(p=>p.y))*.85,Math.max(...pts.map(p=>p.y))*1.08,4);
   const X=v=>m.l+(v-xs[0])/(xs.at(-1)-xs[0])*(W-m.l-m.r),Y=v=>m.t+(1-(v-ys[0])/(ys.at(-1)-ys[0]))*(H-m.t-m.b);
   const peers=pts.filter(p=>!p.hl),mx=med(peers.map(p=>p.x)),my=med(peers.map(p=>p.y));
-  S('rect',{x:m.l,y:Y(my),width:X(mx)-m.l,height:H-m.b-Y(my),fill:'#fde4e4',opacity:.55},svg);
+  S('rect',{x:m.l,y:Y(my),width:X(mx)-m.l,height:H-m.b-Y(my),fill:'rgba(255,92,92,.14)',opacity:.55},svg);
   xs.forEach(t=>{S('line',{x1:X(t),x2:X(t),y1:m.t,y2:H-m.b,class:'gl'},svg);T(svg,X(t),H-m.b+16,fmt(t)+'%',{class:'ax','text-anchor':'middle'});});
   ys.forEach(t=>{S('line',{x1:m.l,x2:W-m.r,y1:Y(t),y2:Y(t),class:'gl'},svg);T(svg,m.l-7,Y(t)+4,fmt(t)+'%',{class:'ax','text-anchor':'end'});});
   T(svg,m.l+8,H-m.b-8,'Slower growth, lower margin',{class:'rl',fill:C.brick});
@@ -176,7 +176,7 @@ function scatter(el,{pts,click}){
   T(svg,(m.l+W-m.r)/2,H-3,'Revenue CAGR →',{class:'ax','text-anchor':'middle'});
   S('line',{x1:X(mx),x2:X(mx),y1:m.t,y2:H-m.b,class:'rf'},svg);S('line',{x1:m.l,x2:W-m.r,y1:Y(my),y2:Y(my),class:'rf'},svg);
   const rmax=Math.max(...pts.map(p=>p.r)),R=Math.min(W,H)/12;
-  const placed=[];[...pts].sort((a,b)=>b.r-a.r).forEach(p=>{const rr=7+R*Math.sqrt(p.r/rmax);const c=S('circle',{cx:X(p.x),cy:Y(p.y),r:rr,fill:p.hl?C.brick:C.peer,'fill-opacity':p.hl?.95:.6,stroke:'#fff','stroke-width':2},svg);
+  const placed=[];[...pts].sort((a,b)=>b.r-a.r).forEach(p=>{const rr=7+R*Math.sqrt(p.r/rmax);const c=S('circle',{cx:X(p.x),cy:Y(p.y),r:rr,fill:p.hl?C.brick:C.peer,'fill-opacity':p.hl?.95:.6,stroke:'#17171f','stroke-width':2},svg);
     const lw=p.l.length*7+6,cx=X(p.x),cy=Y(p.y);const cands=[[cx+rr+5,cy+4,'start'],[cx-rr-5,cy+4,'end'],[cx,cy-rr-6,'middle'],[cx,cy+rr+14,'middle']];
     const boxOf=([x,y,a])=>{const x0=a==='start'?x:a==='end'?x-lw:x-lw/2;return [x0,y-11,x0+lw,y+3];};const hit=b=>b[0]<2||b[2]>W-2||placed.some(q=>!(b[2]<q[0]||b[0]>q[2]||b[3]<q[1]||b[1]>q[3]));
     const ch=cands.find(c=>!hit(boxOf(c)))||cands[0];placed.push(boxOf(ch));T(svg,ch[0],ch[1],p.l,{class:'lb halo'+(p.hl?' hl':''),'text-anchor':ch[2]});
@@ -187,9 +187,9 @@ function heat(el,{rl,cl,vals,cur}){
   const mix=(a,b,t)=>{const p=s=>[1,3,5].map(i=>parseInt(s.slice(i,i+2),16));const A=p(a),B=p(b);return `rgb(${A.map((x,i)=>Math.round(x+(B[i]-x)*t)).join(',')})`;};
   cl.forEach((c,j)=>T(svg,lw+j*cw+cw/2,14,c,{class:'ax','text-anchor':'middle'}));
   rl.forEach((r,i)=>{T(svg,lw-10,th+i*ch+ch/2+4,r,{class:'ax','text-anchor':'end'});
-    cl.forEach((c,j)=>{const v=vals[i][j],t=Math.pow(Math.min(1,Math.abs(v)/mx),.8);const col=v>=0?mix('#eef1f6','#12855a',t):mix('#eef1f6','#dc3d43',t);const x=lw+j*cw,y=th+i*ch;
-      const rc=S('rect',{x:x+1.5,y:y+1.5,width:cw-3,height:ch-3,rx:6,fill:col},svg);T(svg,x+cw/2,y+ch/2+4,Math.abs(v)<.05?'0.0':(v>0?'+':'')+fmt(v,1),{'text-anchor':'middle','font-size':12,'font-weight':700,fill:t>.5?'#fff':'#0f1b33','pointer-events':'none'});
-      if(cur&&cur[0]===i&&cur[1]===j)S('rect',{x:x+1.5,y:y+1.5,width:cw-3,height:ch-3,rx:6,fill:'none',stroke:'#0f1b33','stroke-width':2.5},svg);
+    cl.forEach((c,j)=>{const v=vals[i][j],t=Math.pow(Math.min(1,Math.abs(v)/mx),.8);const col=v>=0?mix('#2b2b36','#3ddc97',t):mix('#2b2b36','#ff5c5c',t);const x=lw+j*cw,y=th+i*ch;
+      const rc=S('rect',{x:x+1.5,y:y+1.5,width:cw-3,height:ch-3,rx:6,fill:col},svg);T(svg,x+cw/2,y+ch/2+4,Math.abs(v)<.05?'0.0':(v>0?'+':'')+fmt(v,1),{'text-anchor':'middle','font-size':12,'font-weight':700,fill:'#fff','pointer-events':'none'});
+      if(cur&&cur[0]===i&&cur[1]===j)S('rect',{x:x+1.5,y:y+1.5,width:cw-3,height:ch-3,rx:6,fill:'none',stroke:'#ffe600','stroke-width':2.5},svg);
       hov(rc,()=>`<b>MRP ${r} · discount ${c}</b>${tr(col,'Δ contribution','₹'+sgn(v,1)+' L')}`);});});
 }
 
@@ -229,9 +229,9 @@ function pExec(){
   [{l:'Revenue growth',n:'5-yr CAGR',k:'cagr',f:v=>fmt(v,1)+'%'},{l:'EBITDA margin',n:'% of revenue',k:'ebitda',f:v=>fmt(v,1)+'%'},{l:'PAT margin',n:'% of revenue',k:'pat',f:v=>fmt(v,1)+'%'},{l:'ROCE',n:'Nestlé capped at 60',k:'roce',f:v=>fmt(v,0)+'%',cap:60},{l:'Inventory days',n:'lower is better',k:'invd',f:v=>fmt(v)+' d',low:1}].forEach(r=>{
     const d=document.createElement('div');d.className='strip';d.innerHTML=`<div class="m">${r.l}<small>${r.n}</small></div><div class="sv"></div><div class="r"></div>`;el.appendChild(d);
     const bx=$('.sv',d),W=Math.max(120,bx.clientWidth),H=30;const svg=S('svg',{viewBox:`0 0 ${W} ${H}`},bx);const cap=v=>Math.min(v,r.cap||1e9);const vals=PEERS.map(p=>cap(p[r.k]));const lo=Math.min(...vals),hi=Math.max(...vals),pad=(hi-lo)*.06||1;const X=v=>9+(cap(v)-lo+pad)/(hi-lo+2*pad)*(W-18);
-    S('line',{x1:9,x2:W-9,y1:H/2,y2:H/2,stroke:'#e3e8f0','stroke-width':6,'stroke-linecap':'round'},svg);const m=pm(r.k);S('line',{x1:X(m),x2:X(m),y1:3,y2:H-3,stroke:'#5f6b82','stroke-width':1.5},svg);
-    PEERS.filter(p=>!p.abc).forEach(p=>{const c=S('circle',{cx:X(p[r.k]),cy:H/2,r:6,fill:C.peer,stroke:'#fff','stroke-width':2},svg);hov(c,()=>`<b>${p.n}</b>${tr(C.peer,r.l,r.f(p[r.k]))}`);});
-    const c=S('circle',{cx:X(ABC[r.k]),cy:H/2,r:8.5,fill:C.brick,stroke:'#fff','stroke-width':2.5},svg);hov(c,()=>`<b>Company ABC</b>${tr(C.brick,r.l,r.f(ABC[r.k]))}<span>Peer median ${r.f(m)}</span>`);
+    S('line',{x1:9,x2:W-9,y1:H/2,y2:H/2,stroke:'#33333f','stroke-width':6,'stroke-linecap':'round'},svg);const m=pm(r.k);S('line',{x1:X(m),x2:X(m),y1:3,y2:H-3,stroke:'#8c8c99','stroke-width':1.5},svg);
+    PEERS.filter(p=>!p.abc).forEach(p=>{const c=S('circle',{cx:X(p[r.k]),cy:H/2,r:6,fill:C.peer,stroke:'#17171f','stroke-width':2},svg);hov(c,()=>`<b>${p.n}</b>${tr(C.peer,r.l,r.f(p[r.k]))}`);});
+    const c=S('circle',{cx:X(ABC[r.k]),cy:H/2,r:8.5,fill:C.brick,stroke:'#17171f','stroke-width':2.5},svg);hov(c,()=>`<b>Company ABC</b>${tr(C.brick,r.l,r.f(ABC[r.k]))}<span>Peer median ${r.f(m)}</span>`);
     const good=r.low?ABC[r.k]<m:ABC[r.k]>m;$('.r',d).innerHTML=`<b>${r.f(ABC[r.k])}</b><span class="${good?'up':'dn'}">${good?'▲ above':'▼ below'} median</span>`;});
   const wc=Math.round(4778*20/365);const dg=(price('dairy',{...pbase('dairy'),mrp:55}).mc-price('dairy',pbase('dairy')).mc)/1e5;
   const w2=frt(TRANS[0],38);
@@ -269,9 +269,9 @@ function pFin(){
   seg($('#seg-cost'),Object.entries(BRIDGE).map(([k,v])=>[k,v.n]),st.cost,k=>{st.cost=k;drawBridge();});drawBridge();
   hBars($('#f-price'),{data:Object.keys(PC).map(k=>({l:PC[k].n,v:price(k,pbase(k)).mp,hl:k==='water'})).sort((a,b)=>b.v-a.v),f:v=>fmt(v,1)+'%',lw:118});
   const slot=$('#roceSlot');if(ROCE_EMBED_URL&&!slot.querySelector('iframe')){slot.innerHTML=`<iframe src="${ROCE_EMBED_URL.replace(/"/g,'&quot;')}" title="ROCE driver tree"></iframe>`;}
-  $('#roceOpen').onclick=e=>{e.stopPropagation();if(ROCE_EMBED_URL)window.open(ROCE_EMBED_URL,'_blank','noopener');else slot.animate([{background:'#e3e8ff'},{background:'rgba(255,255,255,.6)'}],{duration:700});};
+  $('#roceOpen').onclick=e=>{e.stopPropagation();if(ROCE_EMBED_URL)window.open(ROCE_EMBED_URL,'_blank','noopener');else slot.animate([{background:'rgba(255,230,0,.25)'},{background:'rgba(0,0,0,.25)'}],{duration:700});};
 }
-function drawBridge(){const b=BRIDGE[st.cost];waterfall($('#f-bridge'),{steps:[{l:'FY23',v:b.py,k:'tot',c:'#9aa5b8'},{l:'Inflation',v:b.inf},{l:'Volume',v:b.vol},{l:'FY24',v:b.py+b.inf+b.vol,k:'tot',c:C.ink}]});
+function drawBridge(){const b=BRIDGE[st.cost];waterfall($('#f-bridge'),{steps:[{l:'FY23',v:b.py,k:'tot',c:'#6b6b78'},{l:'Inflation',v:b.inf},{l:'Volume',v:b.vol},{l:'FY24',v:b.py+b.inf+b.vol,k:'tot',c:C.ink}]});
   $('#h-bridge').textContent=`Inflation added ₹${fmt(b.inf,1)} Mn of ${st.cost==='total'?'':b.n.toLowerCase()+' '}cost even as volumes fell`;}
 function pOps(){
   const tot=AGE.reduce((a,r)=>a+r.v.reduce((x,y)=>x+y,0),0),o90=AGE.reduce((a,r)=>a+r.v[3]+r.v[4]+r.v[5],0);
@@ -283,7 +283,7 @@ function pOps(){
    [0,50,100].forEach(t=>{S('line',{x1:X(t),x2:X(t),y1:0,y2:H-18,class:'gl'},svg);T(svg,X(t),H-3,t+'K',{class:'ax','text-anchor':'middle'});});
    CITY.forEach((c,i)=>{const cy=i*row+row/2,u=c.s/c.cap*100,hot=u>=88;T(svg,x0-10,cy+4,c.n,{class:'lb'+(hot?' hl':''),'text-anchor':'end'});S('rect',{x:x0,y:cy-11,width:X(c.cap)-x0,height:22,rx:5,fill:'rgba(15,27,51,.07)'},svg);
      const p=S('path',{d:hbar(x0,X(c.s),cy-6,12),fill:hot?C.brick:C.ink,class:'gx'},svg);S('line',{x1:X(c.cap),x2:X(c.cap),y1:cy-14,y2:cy+14,stroke:C.ink,'stroke-width':2},svg);
-     T(svg,X(c.cap)+8,cy+4,fmt(u,0)+'% full',{class:'vl'+(hot?' hl':'')});hov(p,()=>`<b>${c.n}</b>${tr(hot?C.brick:C.ink,'Stock',c.s+'K')}${tr('#d5dbe5','Capacity',c.cap+'K')}<span>${fmt(u,0)}% utilisation</span>`);});}
+     T(svg,X(c.cap)+8,cy+4,fmt(u,0)+'% full',{class:'vl'+(hot?' hl':'')});hov(p,()=>`<b>${c.n}</b>${tr(hot?C.brick:C.ink,'Stock',c.s+'K')}${tr('#4a4a57','Capacity',c.cap+'K')}<span>${fmt(u,0)}% utilisation</span>`);});}
   lines($('#f-svc'),{x:SVC.m,series:[{n:'OTIF',c:C.ink,v:SVC.otif},{n:'Forecast acc.',c:C.brick,v:SVC.fa}],f:v=>fmt(v,1)+'%',af:v=>fmt(v)+'%',lo:60,hi:100,refs:[{v:95,lab:'OTIF target 95%'},{v:80,lab:'Forecast target 80%'}]});
   const fr=TRANS.map(t=>frt(t,38)).sort((a,b)=>(b.g0-b.g1)-(a.g0-a.g1)).slice(0,6);const worst=fr[0];
   dumbbell($('#f-frt'),{rows:fr.map(r=>({l:r.sku,a:r.g0,b:r.g1})),names:['Before freight','After freight'],lw:140,floor:20,mxv:60});
@@ -350,7 +350,7 @@ function dPrice(el){
      .forEach(([key,l,mn,mx,stp,f,bv])=>{const i=slider(c,{id:'pc-'+key,label:l,min:mn,max:mx,step:stp,value:s[key],f,base:bv});i.addEventListener('input',()=>{s[key]=+i.value;upd();});});}
   function upd(){const k=st.pcat,b=PC[k],s=st.price[k],B=price(k,pbase(k)),X=price(k,s),dc=v=>v>0.0001?'up':v<-0.0001?'dn':'flat';
     $('#pk').innerHTML=[kpi({l:'Net realisation / unit',v:'₹'+fmt(X.nr,2),d:sgn(X.nr-B.nr,2)+' vs base',c:dc(X.nr-B.nr)}),kpi({l:'Volume',v:fmt(X.vol),d:sgn((X.vol/B.vol-1)*100,1,'%'),c:dc(X.vol-B.vol)}),kpi({l:'Net revenue',v:'₹'+fmt(X.rev/1e5,1),u:'L',d:sgn((X.rev/B.rev-1)*100,1,'%'),c:dc(X.rev-B.rev)}),kpi({lead:1,l:'Contribution',v:'₹'+fmt(X.mc/1e5,1),u:'L',d:sgn((X.mc-B.mc)/1e5,1)+' L vs base',c:dc(X.mc-B.mc)}),kpi({l:'Contribution %',v:fmt(X.mp,1)+'%',d:sgn(X.mp-B.mp,1,' pts'),c:dc(X.mp-B.mp)})].join('');
-    waterfall($('#pw'),{steps:[{l:'MRP',v:X.mrp,k:'tot',c:C.ink},{l:'Tax/chan.',v:-X.tax},{l:'Schemes',v:-X.scheme},{l:'Discount',v:-X.disc},{l:'Net real.',v:X.nr,k:'tot',c:'#5f6b82'},{l:'Raw mat.',v:-X.rm},{l:'Packing',v:-X.pk},{l:'Variable',v:-X.vc},{l:'Freight',v:-X.fr},{l:'Contrib.',v:X.mu,k:'tot',c:X.mu>=0?C.good:C.bad}],upBad:false});
+    waterfall($('#pw'),{steps:[{l:'MRP',v:X.mrp,k:'tot',c:C.ink},{l:'Tax/chan.',v:-X.tax},{l:'Schemes',v:-X.scheme},{l:'Discount',v:-X.disc},{l:'Net real.',v:X.nr,k:'tot',c:'#8c8c99'},{l:'Raw mat.',v:-X.rm},{l:'Packing',v:-X.pk},{l:'Variable',v:-X.vc},{l:'Freight',v:-X.fr},{l:'Contrib.',v:X.mu,k:'tot',c:X.mu>=0?C.good:C.bad}],upBad:false});
     const r=(l,a,c,ta,tc,cl='')=>`<tr class="${cl}"><td>${l}</td><td class="n">${a}</td><td class="n">${c}</td><td class="n">${ta??''}</td><td class="n">${tc??''}</td></tr>`,L=v=>fmt(v/1e5,2);
     $('#pt').innerHTML=`<table><thead><tr><th></th><th class="n">Base /u</th><th class="n">Scen. /u</th><th class="n">Base ₹L</th><th class="n">Scen. ₹L</th></tr></thead><tbody>${r('Volume',fmt(B.vol),fmt(X.vol))}${r('MRP',fmt(B.mrp,2),fmt(X.mrp,2))}${r('Tax & channel',fmt(B.tax,2),fmt(X.tax,2))}${r('Schemes',fmt(B.scheme,2),fmt(X.scheme,2))}${r('Discounts',fmt(B.disc,2),fmt(X.disc,2))}${r('Net realisation',fmt(B.nr,2),fmt(X.nr,2),L(B.rev),L(X.rev),'tot')}<tr class="sec"><td colspan="5">Variable cost</td></tr>${r('Raw material',fmt(B.rm,2),fmt(X.rm,2),L(B.rm*B.vol),L(X.rm*X.vol))}${r('Packing',fmt(B.pk,2),fmt(X.pk,2),L(B.pk*B.vol),L(X.pk*X.vol))}${r('Variable conv.',fmt(B.vc,2),fmt(X.vc,2),L(B.vc*B.vol),L(X.vc*X.vol))}${r('Freight',fmt(B.fr,2),fmt(X.fr,2),L(B.fr*B.vol),L(X.fr*X.vol))}${r('Contribution',fmt(B.mu,2),fmt(X.mu,2),L(B.mc),L(X.mc),'tot')}${r('Contribution %',fmt(B.mp,1)+'%',fmt(X.mp,1)+'%','','','hl')}</tbody></table>`;
     const ms=[-15,-10,-5,0,5,10,15],ds=[0,5,10,15,20,25,30];const vals=ms.map(m=>ds.map(d=>(price(k,{...s,mrp:b.mrp*(1+m/100),disc:d}).mc-B.mc)/1e5));

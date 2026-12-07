@@ -2,7 +2,7 @@
 /* ======================= INSIGHTS IQ APP ======================= */
 const INDM=Object.fromEntries(INDUSTRIES.map(i=>[i.id,i]));
 const A={ind:'fmcg',persona:null,sector:'all',q:'',sel:null,fkpi:{},roce:{...ROCE_BASE},linked:false,iq:null,tileFocus:null};
-const SL={good:'On track',warn:'Watch',bad:'Act now'},SC={good:'#12855a',warn:'#e0a100',bad:'#d63a40'};
+const SL={good:'On track',warn:'Watch',bad:'Act now'},SC={good:'#3ddc97',warn:'#ff9f43',bad:'#ff5c5c'};
 const kobj=(fid,i)=>{const r=KPIS[fid][i];return {fid,i,n:r[0],u:r[1],a:r[2],t:r[3],b:r[4],lv:r[5],p:r[6],def:r[7],fx:r[8],fq:r[9]};};
 const fk=fid=>KPIS[fid].map((_,i)=>kobj(fid,i));
 const ALLK=FUNCS.flatMap(f=>fk(f.id));
@@ -59,7 +59,7 @@ function showHub(){const I=INDM[A.ind],live=!!I.live;view('v-hub');
     {n:'Financial IQ',i:'chart',h:'iq/fin',p:'SB',d:'Group P&L, Beverages unit economics, pricing and returns.',pk:['15.2%','PAT margin, a five-year high']},
     {n:'Operational IQ',i:'layers',h:'iq/ops',p:'F',d:'Thirteen functions, each with a dashboard and KPI journey.',pk:[String(iqs.bad),'KPIs to act on now']}];
   const door=(o,iq)=>{const rec=A.persona&&o.p.includes(A.persona),dim=A.persona&&!rec;
-    return `<a class="door glass${iq?' iq':''}${rec?' rec':''}${dim?' dim':''}" data-href="#/i/${I.id}/${o.h}" tabindex="0" style="--tint:${o.tint||'#9fb0ff'}">
+    return `<a class="door glass${iq?' iq':''}${rec?' rec':''}${dim?' dim':''}" data-href="#/i/${I.id}/${o.h}" tabindex="0" style="--tint:#ffe600">
       ${iq&&!live?'<span class="badge b-tpl tag2"><i></i>Not connected</span>':''}${rec?'<span class="badge b-l1 tag2">For you</span>':''}
       <span class="ic">${ic(o.i)}</span><h3>${o.n}</h3><p>${o.d}</p>
       <div class="peek">${live||!iq?`<b>${o.pk[0]}</b><span>${o.pk[1]}</span>`:'<span>Goes live once data is connected</span>'}</div>
@@ -135,7 +135,7 @@ function showRoce(){const I=INDM[A.ind];view('v-roce');const b=`#/i/${I.id}`;
   $('#v-roce').innerHTML=gbar(crumb(['Industries','#/'],[I.n,b],['ROCE drivers']),sib('roce'))+`<div class="pg">
     <div class="pg-h"><div><div class="eyebrow">${I.live?'FMCG · Company ABC · FY24':I.n+' · template with FMCG figures'}</div><h1 id="roceH">ROCE of 44% rests on margin; capital turns are the lever</h1><p>Return on capital employed = EBIT margin × capital turns · gold = levers you can move on the right</p></div>
       <div class="r"><button class="gbtn" id="lkBtn">${ic('link')}Linked ROCE visual</button><button class="gbtn" id="rsBtn">${ic('reset')}Reset levers</button></div></div>
-    <div class="roce"><div class="pane glass"><h3>Driver tree</h3><div class="sub">Base vs scenario · blue ring = changed by a lever</div><div class="tree" id="tree"></div>
+    <div class="roce"><div class="pane glass"><h3>Driver tree</h3><div class="sub">Base vs scenario · yellow ring = changed by a lever</div><div class="tree" id="tree"></div>
         <div class="linked${A.linked?' on':''}" id="linked">${ROCE_EMBED_URL?`<iframe src="${esc(ROCE_EMBED_URL)}" title="ROCE visual"></iframe>`:`<b>Your existing ROCE visual goes here</b><span>Set <code>ROCE_EMBED_URL</code> at the top of the app script to embed it in this pane and in the Financial IQ tile.</span><button class="gbtn" id="lkClose">Back to the driver tree</button>`}</div></div>
       <div class="pane glass" id="levers"><h3>Scenario</h3><div class="sub">Move a lever; the tree and ROCE update</div><div class="res" id="rres"></div><div id="lv"></div><h3 style="margin-top:8px">Which lever moves ROCE most?</h3><div class="sub">ROCE gain from one favourable step, from base</div><div class="fig" id="f-sens"></div></div></div></div>`;
   const lv=$('#lv');LEV.forEach(([k,l,mn,mx,stp,f])=>{const inp=slider(lv,{id:'rv'+k,label:l,min:mn,max:mx,step:stp,value:A.roce[k],f,base:ROCE_BASE[k]});inp.addEventListener('input',()=>{A.roce[k]=+inp.value;drawTree();});});
@@ -154,7 +154,7 @@ function layoutTree(){const el=$('#tree');if(!el)return;const W=el.clientWidth,H
   const svg=$('svg.links',el);RT.filter(r=>r[3]).forEach(r=>{const p=RT.find(q=>q[0]===r[3]);const x1=p[2]*cw+nw,y1=y[p[0]],x2=r[2]*cw,y2=y[r[0]],mx=(x1+x2)/2;S('path',{d:`M${x1},${y1}C${mx},${y1} ${mx},${y2} ${x2},${y2}`},svg);});}
 function drawTree(){const m=rc(A.roce),m0=rc(ROCE_BASE);
   RT.forEach(([id,,, ,vf,f,,bt])=>{const n=$('#n-'+id);if(!n)return;const v=vf(m),v0=vf(m0),d=v-v0,ch=Math.abs(d)>1e-6;const good=bt==='h'?d>0:d<0;
-    $('b',n).innerHTML=f(v)+(ch?`<small style="color:${id==='roce'?(good?'#9ff0c4':'#ffb3b3'):(good?'var(--good)':'var(--bad)')}">${d>0?'▲':'▼'}${id==='turns'?fmt(Math.abs(d),2):id==='roce'||id==='ebit'||['gm','ap','emp','opex','da'].includes(id)?fmt(Math.abs(d),1):fmt(Math.abs(d))}</small>`:'');n.classList.toggle('chg',ch&&id!=='roce');});
+    $('b',n).innerHTML=f(v)+(ch?`<small style="color:${id==='roce'?'#111':(good?'var(--good)':'var(--bad)')}">${d>0?'▲':'▼'}${id==='turns'?fmt(Math.abs(d),2):id==='roce'||id==='ebit'||['gm','ap','emp','opex','da'].includes(id)?fmt(Math.abs(d),1):fmt(Math.abs(d))}</small>`:'');n.classList.toggle('chg',ch&&id!=='roce');});
   $('#rres').innerHTML=`<div class="hi"><span>ROCE · scenario</span><b>${fmt(m.roce,1)}%</b></div><div><span>Base · peer median ${pm('roce')}%</span><b>${fmt(m0.roce,1)}%</b></div><div><span>EBIT margin</span><b>${fmt(m.ebitp,1)}%</b></div><div><span>Capital turns</span><b>${fmt(m.turns,2)}×</b></div>`;
   const d=m.roce-m0.roce;$('#roceH').textContent=Math.abs(d)<.05?'ROCE of 44% rests on margin; capital turns are the lever':`This scenario ${d>0?'lifts':'cuts'} ROCE by ${fmt(Math.abs(d),1)} pts to ${fmt(m.roce,1)}%`;}
 
@@ -178,7 +178,7 @@ function kTable(){const I=INDM[A.ind],live=!!I.live,q=KF.q.trim().toLowerCase();
 const STG={exec:{n:1,t:'Overview',i:'grid',q:'What is the one story across strategy, finance and operations?'},strat:{n:2,t:'Strategic IQ',i:'compass',q:'Where do we play, and how do we compare with peers?'},
   fin:{n:3,t:'Financial IQ',i:'chart',q:'How do we earn, and where is margin leaking?'},ops:{n:4,t:'Operational IQ',i:'layers',q:'Which functions are on track, and what needs action now?'}};
 const TM={'t-story':'warn','t-peer':'warn','t-watch':'bad','t-map':'bad','t-pat':'warn','t-gap':'bad','t-trend':'warn','t-cat':'bad','t-eb':'bad','t-bridge':'bad','t-price':'warn','t-roce':'good','t-age':'bad','t-city':'warn','t-svc':'bad','t-frt':'bad','t-liq':'good'};
-function showEmpty(){const I=INDM[A.ind];view('v-empty');$('#v-empty').innerHTML=gbar(crumb(['Industries','#/'],[I.n,`#/i/${I.id}`],['Insight IQ']),sib(''))+`<div class="empty"><div class="pane glass"><span class="door"><span class="ic" style="color:#3b4fd8;font-size:24px">${ic('spark')}</span></span><h2>Insight IQ for ${I.n} isn't connected yet</h2><p>The dashboards go live once company data is mapped to the KPI repository. The FMCG demo shows what you get.</p><div style="display:flex;gap:8px;justify-content:center"><a class="gbtn dk" data-href="#/i/fmcg/iq/exec">Open the FMCG demo</a><a class="gbtn" data-href="#/i/${I.id}">Back to the hub</a></div></div></div>`;}
+function showEmpty(){const I=INDM[A.ind];view('v-empty');$('#v-empty').innerHTML=gbar(crumb(['Industries','#/'],[I.n,`#/i/${I.id}`],['Insight IQ']),sib(''))+`<div class="empty"><div class="pane glass"><span class="ic" style="font-size:28px;color:var(--y)">${ic("spark")}</span><h2>Insight IQ for ${I.n} isn't connected yet</h2><p>The dashboards go live once company data is mapped to the KPI repository. The FMCG demo shows what you get.</p><div style="display:flex;gap:8px;justify-content:center"><a class="gbtn dk" data-href="#/i/fmcg/iq/exec">Open the FMCG demo</a><a class="gbtn" data-href="#/i/${I.id}">Back to the hub</a></div></div></div>`;}
 function showIQ(stage,fid,kIdx){if(!STG[stage])stage='exec';if(stage==='ops'&&fid==='finance'){location.replace(`#/i/${A.ind}/iq/fin`);return;}
   if(fid&&!FN[fid])fid=null;view('v-iq');const I=INDM[A.ind],b=`#/i/${I.id}`;
   if(fid&&kIdx!==undefined&&KPIS[fid][+kIdx])A.fkpi[fid]=+kIdx;
@@ -209,27 +209,27 @@ function pHub(){const b=`#/i/${A.ind}`;const K=ALLK.filter(pOK),c=counts(K),tot=
       <span class="ic">${ic(f.i)}</span><h3>${f.n}</h3><p>${f.d}</p>
       <div class="sm">${fc.bad?`<span class="sdot s-bad">${fc.bad} act</span>`:''}${fc.warn?`<span class="sdot s-warn">${fc.warn} watch</span>`:''}${fc.good?`<span class="sdot s-good">${fc.good} on track</span>`:''}</div>
       <span class="open">Open ${f.id==='finance'?'Financial IQ':'dashboard'} ${ic('arrow')}</span></div>`;}).join('')}
-      <div class="fcard glass sum"><span class="ic" style="--tb:#fff4d6;--tc:#b07800">${ic('spark')}</span><h3>Status across all KPIs</h3>
+      <div class="fcard glass sum"><span class="ic">${ic('spark')}</span><h3>Status across all KPIs</h3>
         <div class="sbar">${['bad','warn','good'].map(k=>`<i style="flex:${c[k]};background:${SC[k]}"></i>`).join('')}</div>
         <div class="slist">${['bad','warn','good'].map(k=>`<div><span class="sdot s-${k}">${SL[k]}</span><b>${c[k]} · ${Math.round(c[k]/tot*100)}%</b></div>`).join('')}</div></div>
-      <div class="fcard glass" data-href="${b}/value-chain" style="--tb:#e9e3ff;--tc:#5b3db8"><span class="ic">${ic('flow')}</span><h3>See it on the value chain</h3><p>How these functions line up from Source to Sell, and where value leaks.</p><span class="open" style="margin-top:auto">Open value chain ${ic('arrow')}</span></div>
+      <div class="fcard glass" data-href="${b}/value-chain"><span class="ic">${ic('flow')}</span><h3>See it on the value chain</h3><p>How these functions line up from Source to Sell, and where value leaks.</p><span class="open" style="margin-top:auto">Open value chain ${ic('arrow')}</span></div>
     </div>`;}
 
 /* ---------- Operational IQ: generic function dashboard ---------- */
 function pFn(fid){const f=FN[fid],K=fk(fid);let si=A.fkpi[fid];if(si===undefined){si=K.map((k,i)=>[score(k),i]).sort((a,b)=>a[0]-b[0])[0][1];A.fkpi[fid]=si;}
   const k=K[si],ks=kst(k),c=counts(K),worst=[...K].sort((a,b)=>score(a)-score(b))[0],best=[...K].sort((a,b)=>score(b)-score(a))[0];
   $('#fn-h').textContent=c.bad?`${c.bad} of ${K.length} ${f.n.split(':')[0]} KPIs need action; ${worst.n} is furthest from target`:`${f.n} is on track on ${c.good} of ${K.length} KPIs`;
-  $('#k-fn').innerHTML=K.map((x,i)=>{const s=kst(x);return `<div class="kpi pick${i===si?' sel':''}" data-k="${i}" tabindex="0" role="button" aria-label="Chart ${esc(x.n)}"><span class="sd" style="background:${SC[s]}"></span><div class="l">${x.n}</div><div class="v">${kvp(x.a,x.u)}${ku(x.u)?`<small>${ku(x.u)}</small>`:''}</div><div class="d" style="color:${s==='good'?'var(--good)':s==='warn'?'#b26a00':'var(--bad)'}">${s==='good'?'▲':'▼'} target ${kv(x.t,x.u)}</div></div>`;}).join('');
+  $('#k-fn').innerHTML=K.map((x,i)=>{const s=kst(x);return `<div class="kpi pick${i===si?' sel':''}" data-k="${i}" tabindex="0" role="button" aria-label="Chart ${esc(x.n)}"><span class="sd" style="background:${SC[s]}"></span><div class="l">${x.n}</div><div class="v">${kvp(x.a,x.u)}${ku(x.u)?`<small>${ku(x.u)}</small>`:''}</div><div class="d" style="color:${s==='good'?'var(--good)':s==='warn'?'var(--warn)':'var(--bad)'}">${s==='good'?'▲':'▼'} target ${kv(x.t,x.u)}</div></div>`;}).join('');
   $$('#k-fn .kpi').forEach(e=>{const go=()=>{A.fkpi[fid]=+e.dataset.k;pFn(fid);decorate($('#p-fn'));};e.onclick=go;e.onkeydown=ev=>{if(ev.key==='Enter')go();};});
   const sv=series(k),fv=v=>kv(v,k.u),lo=Math.min(...sv,k.t),hi=Math.max(...sv,k.t),pad=(hi-lo)*.15||Math.abs(hi)*.1||1;
   const first=sv[0],chg=k.a-first,up=chg>0,goodDir=(k.b==='h')===up;
   $('#fn-tr-h').textContent=`${k.n} ${Math.abs(chg)<Math.abs(k.a)*.01?'held flat':up?'rose':'fell'} over the year and is ${ks==='good'?'on target':(k.u.startsWith('%')?fmt(Math.abs(k.a-k.t),dec(k.a-k.t))+' pts':kv(Math.abs(k.a-k.t),k.u))+' off target'}`;
   $('#fn-tr-p').textContent=`FY24 monthly · ${k.u} · dashed = target ${kv(k.t,k.u)} · ${k.b==='h'?'higher':'lower'} is better`;
   $('.t-ftr').dataset.st=ks;
-  legend($('#lg-ftr'),[[C.brick,k.n,1],['#8a94a8','Target',1]]);
+  legend($('#lg-ftr'),[[C.brick,k.n,1],['#9a9aa6','Target',1]]);
   lines($('#f-ftr'),{x:SVC.m,series:[{n:k.n.length>14?'Actual':k.n,c:C.brick,v:sv,w:2.6}],f:fv,af:v=>fmt(v,dec(v)),lo:lo-pad,hi:hi+pad,refs:[{v:k.t}],mr:96});
   const rv=regions(k),ri=rv.map((v,i)=>[v,i]),bestR=[...ri].sort((a,b)=>k.b==='h'?b[0]-a[0]:a[0]-b[0]);
-  $('#fn-rg-h').textContent=`${REG[bestR[0][1]]} leads and ${REG[bestR[3][1]]} lags on ${k.n}`;$('#fn-rg-p').textContent=`FY24 by region · ${k.u} · dashed = target · blue = furthest from target`;
+  $('#fn-rg-h').textContent=`${REG[bestR[0][1]]} leads and ${REG[bestR[3][1]]} lags on ${k.n}`;$('#fn-rg-p').textContent=`FY24 by region · ${k.u} · dashed = target · yellow = furthest from target`;
   hBars($('#f-freg'),{data:ri.map(([v,i])=>({l:REG[i],v,hl:i===bestR[3][1]})).sort((a,b)=>b.v-a.v),f:fv,ref:{v:k.t,lab:'target '+kv(k.t,k.u)},lw:70});
   const spark=x=>{const v=series(x),lo2=Math.min(...v),hi2=Math.max(...v),w=64,h=18;return `<svg width="${w}" height="${h}" viewBox="-2 -2 ${w+4} ${h+4}"><polyline points="${v.map((y,i)=>`${i/11*w},${h-(y-lo2)/(hi2-lo2||1)*h}`).join(' ')}" fill="none" stroke="${SC[kst(x)]}" stroke-width="1.8" stroke-linejoin="round"/></svg>`;};
   $('#f-fsc').innerHTML=`<table class="fsc"><thead><tr><th>KPI</th><th>Level</th><th class="n">Actual</th><th class="n">Target</th><th>12 months</th><th>Status</th></tr></thead><tbody>${K.map((x,i)=>{const s=kst(x);return `<tr data-k="${i}" class="${i===si?'sel':''}${pOK(x)?'':' off'}"><td><b>${x.n}</b></td><td><span class="badge ${x.lv===1?'b-l1':'b-l2'}">${x.lv===1?'L1':'L2–3'}</span></td><td class="n"><b>${kv(x.a,x.u)}</b></td><td class="n">${kv(x.t,x.u)}</td><td>${spark(x)}</td><td><span class="sdot s-${s}">${SL[s]}</span></td></tr>`;}).join('')}</tbody></table>`;
@@ -239,7 +239,7 @@ function pFn(fid){const f=FN[fid],K=fk(fid);let si=A.fkpi[fid];if(si===undefined
   {const el=$('#f-fgap');const {svg,W,H}=fit(el);const rows=[...K].sort((a,b)=>score(a)-score(b));const row=Math.min(30,H/rows.length),lw=150,x0=lw,x1=W-48,mx=130,X=v=>x0+Math.max(0,Math.min(mx,v))/mx*(x1-x0);
    rows.forEach((x,i)=>{const cy=i*row+row/2,s=kst(x),sc2=score(x);T(svg,x0-10,cy+4,x.n,{class:'lb'+(x===k?' hl':''),'text-anchor':'end'});
      const p=S('path',{d:hbar(x0,X(sc2),cy-7,14),fill:SC[s],class:'gx',style:`animation-delay:${i*40}ms`},svg);T(svg,X(sc2)+6,cy+4,fmt(Math.max(0,sc2),0)+'%',{class:'vl'});
-     hov(p,()=>`<b>${x.n}</b>${tr(SC[s],'Actual',kv(x.a,x.u))}${tr('#8a94a8','Target',kv(x.t,x.u))}<span>${fmt(Math.max(0,sc2),0)}% of target · ${SL[s]}</span>`,()=>{A.fkpi[fid]=K.indexOf(x);pFn(fid);decorate($('#p-fn'));});});
+     hov(p,()=>`<b>${x.n}</b>${tr(SC[s],'Actual',kv(x.a,x.u))}${tr('#9a9aa6','Target',kv(x.t,x.u))}<span>${fmt(Math.max(0,sc2),0)}% of target · ${SL[s]}</span>`,()=>{A.fkpi[fid]=K.indexOf(x);pFn(fid);decorate($('#p-fn'));});});
    const xr=X(100);S('line',{x1:xr,x2:xr,y1:0,y2:H,class:'rf'},svg);S('line',{x1:x0,x2:x0,y1:0,y2:H,class:'bl'},svg);}
   $('#fn-ins').innerHTML=`${ic('spark')}<span><b>${worst.n}</b> at ${kv(worst.a,worst.u)} against a target of ${kv(worst.t,worst.u)} is the first thing to fix; <b>${best.n}</b> is the strongest at ${fmt(Math.min(score(best),999),0)}% of target.</span>`;}
 
@@ -250,7 +250,7 @@ DRILL.ask={k:'Ask IQ · scripted insights',t:'',s:'Each insight is the finding a
   const p=A.iq&&$('#'+A.iq.pg);const name=A.iq?(A.iq.fid?FN[A.iq.fid].n:STG[A.iq.stage].t):'this page';$('#dt').textContent=`What stands out in ${name}`;
   let tiles=p?$$('.tile',p).filter(t=>$('.th h3',t)):[];if(A.tileFocus&&tiles.includes(A.tileFocus))tiles=[A.tileFocus,...tiles.filter(t=>t!==A.tileFocus)];
   const hl=p?$('.title h1',p):null;
-  el.innerHTML=`<div class="c12" style="display:flex;flex-direction:column;gap:10px">${hl&&hl.textContent?`<div class="ask" style="background:linear-gradient(140deg,#3b4fd8,#1e2a78);color:#fff;cursor:default">${ic('spark')}<div><b>${esc(hl.textContent)}</b><small style="color:#c9d2ff">The headline for this page</small></div></div>`:''}${tiles.map((t,i)=>{const s=[...t.classList].find(c=>c.startsWith('t-')),st2=t.dataset.st||TM[s];return `<div class="ask" data-i="${i}"${t===A.tileFocus?' style="box-shadow:0 0 0 2px rgba(246,195,67,.9)"':''}>${ic('spark')}<div><b>${esc($('.th h3',t).textContent)}</b><small>${esc(($('.th p',t)||{textContent:''}).textContent)}</small></div>${st2?`<span class="stt ${st2}" style="margin-left:auto">${SL[st2]}</span>`:''}</div>`;}).join('')}
+  el.innerHTML=`<div class="c12" style="display:flex;flex-direction:column;gap:10px">${hl&&hl.textContent?`<div class="ask lead">${ic('spark')}<div><b>${esc(hl.textContent)}</b><small>The headline for this page</small></div></div>`:''}${tiles.map((t,i)=>{const s=[...t.classList].find(c=>c.startsWith('t-')),st2=t.dataset.st||TM[s];return `<div class="ask" data-i="${i}"${t===A.tileFocus?' style="box-shadow:0 0 0 2px rgba(255,230,0,.9)"':''}>${ic('spark')}<div><b>${esc($('.th h3',t).textContent)}</b><small>${esc(($('.th p',t)||{textContent:''}).textContent)}</small></div>${st2?`<span class="stt ${st2}" style="margin-left:auto">${SL[st2]}</span>`:''}</div>`;}).join('')}
     <p class="note">Insights are generated from the dashboard data with fixed rules (demo: no live AI).</p></div>`;
   $$('.ask[data-i]',el).forEach(a=>a.onclick=()=>{const t=tiles[+a.dataset.i];closeDrill();t.classList.remove('flash');void t.offsetWidth;t.classList.add('flash');});A.tileFocus=null;}};
 
