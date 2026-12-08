@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Price Room</title>
+<meta name="claude:search" content="An interactive pricing desk where six AI agents scan competitor prices, estimate elasticity, propose a price plan, run thousands of Monte Carlo simulations and check guardrails before a human approves. You adjust assumptions and per-SKU price moves and watch the simulated margin distribution of the agent plan against the usual promotion. Navy control-room styling with teal and coral charts. Also called a revenue growth management simulator or pricing war room.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Red+Hat+Display:wght@500;700;800&family=Red+Hat+Text:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE   a working pricing desk: clinical, numbers first, the finding as title
+   IDEA    the weekly price-review meeting, run by agents: a relay of six specialists ending in a human sign-off
+   PICTURE the Monte Carlo distribution of the agent plan vs the usual promo, filling in live
+   COLOUR+TYPE navy ground both themes; agent plan teal #1eacb5, manual plan coral #e8734a, value in sun #f7e463; Red Hat Display 800 + Red Hat Text
+   LAYOUT  app shell: top bar + value strip, agent relay left, workspace centre, agent log right */
+:root{color-scheme:dark;--bg:#0b1433;--pan:#111b40;--pan2:#17224d;--line:#26326a;--ink:#eef1ff;--mute:#a3acd4;--dim:#7480b3;
+--ag:#1eacb5;--man:#e8734a;--sun:#f7e463;--ok:#4fc1a0;--warn:#f2b84b;--bad:#ef5b4c;--blue:#3b4fd8}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Red Hat Text",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,h3,.big{font-family:"Red Hat Display",system-ui,sans-serif;margin:0}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--sun);outline-offset:2px}
+.top{display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;padding:14px max(2.4vw,14px);border-bottom:1px solid var(--line);background:#0d1739}
+.brand{display:flex;gap:12px;align-items:center;margin-inline-end:auto}
+.brand svg{flex:none}
+.brand h1{font-size:22px;font-weight:800;letter-spacing:-.01em}
+.brand p{margin:0;color:var(--mute);font-size:13px}
+.ctx{display:flex;flex-wrap:wrap;gap:8px}
+.ctx label{display:flex;flex-direction:column;font-size:12px;color:var(--dim)}
+.ctx select{background:var(--pan2);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;min-height:40px}
+.btn{min-height:44px;padding:0 18px;border-radius:10px;border:1px solid var(--line);background:var(--pan2);font-weight:600;font-size:15px}
+.btn.pri{background:var(--sun);color:#1a1a12;border-color:var(--sun)}
+.btn.pri:disabled{opacity:.55;cursor:progress}
+.btn:hover{border-color:var(--mute)}
+.strip{display:grid;grid-template-columns:1.5fr repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-bottom:1px solid var(--line)}
+.kpi{background:var(--bg);padding:14px max(2.4vw,14px) 16px}
+.kpi span{display:block;font-size:13px;color:var(--mute)}
+.kpi b{display:block;font:800 clamp(24px,2.6vw,34px)/1.1 "Red Hat Display",sans-serif;margin-top:4px;white-space:nowrap}
+.kpi.hero b{color:var(--sun);font-size:clamp(30px,3.6vw,48px)}
+.kpi small{display:block;color:var(--dim);font-size:13px;margin-top:2px}
+.main{display:grid;grid-template-columns:270px minmax(0,1fr) 310px;min-height:calc(100vh - 190px)}
+.rail{border-inline-end:1px solid var(--line);padding:16px 12px;display:flex;flex-direction:column;gap:6px}
+.rail h2,.log h2{font-size:14px;font-weight:700;color:var(--mute);padding:0 8px 6px}
+.ag{display:grid;grid-template-columns:34px minmax(0,1fr);gap:10px;align-items:center;text-align:start;background:none;border:1px solid transparent;border-radius:12px;padding:10px 8px;min-height:60px;color:var(--mute)}
+.ag .n{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;border:2px solid var(--line);font:700 14px "Red Hat Display";color:var(--dim);position:relative}
+.ag b{display:block;color:var(--ink);font-weight:600;font-size:15px}
+.ag small{display:block;font-size:13px;line-height:1.3}
+.ag.done .n{border-color:var(--ag);color:var(--ag)}
+.ag.run .n{border-color:var(--sun);color:var(--sun)}
+.ag.run .n::after{content:"";position:absolute;inset:-6px;border-radius:50%;border:2px solid transparent;border-top-color:var(--sun);animation:spin .9s linear infinite}
+.ag.wait .n{border-color:var(--warn);color:var(--warn)}
+.ag.sel{background:var(--pan);border-color:var(--line)}
+.ag:disabled{cursor:default;opacity:.6}
+@keyframes spin{to{transform:rotate(360deg)}}
+.rail .note{margin-top:auto;font-size:13px;color:var(--dim);padding:12px 8px 0;border-top:1px solid var(--line)}
+.work{padding:20px clamp(14px,2.2vw,32px) 32px}
+.work h2{font-size:clamp(24px,2.4vw,32px);font-weight:800;line-height:1.1;text-wrap:balance;max-width:30ch}
+.work .lede{color:var(--mute);max-width:68ch;margin:8px 0 18px}
+.log{border-inline-start:1px solid var(--line);padding:16px 14px;background:#0d1739;display:flex;flex-direction:column;max-height:calc(100vh - 190px);position:sticky;top:0}
+.feed{list-style:none;margin:0;padding:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;font-size:14px;flex:1}
+.feed li{border-inline-start:2px solid var(--line);padding:2px 0 2px 10px;color:var(--mute)}
+.feed li b{color:var(--ink);font-weight:600}
+.feed li time{display:block;font-size:12px;color:var(--dim)}
+.feed li.hi{border-color:var(--sun)}
+.feed:empty::after{content:"Press Run agents to start the price review. Each agent's working notes appear here.";color:var(--dim)}
+.panel{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:16px}
+.grid2{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-weight:500;color:var(--dim);text-align:start;padding:8px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:9px 8px;border-bottom:1px solid #1d2858;vertical-align:middle}
+td.r,th.r{text-align:end;white-space:nowrap}
+.pos{color:var(--ok)}.neg{color:var(--bad)}.wr{color:var(--warn)}
+.tag{display:inline-block;padding:2px 8px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap;background:#1c2a5c;color:var(--mute)}
+.tag.bad{background:#4a1d26;color:#ffb3a8}.tag.ok{background:#123f3f;color:#9ee6d6}.tag.warn{background:#4a3a14;color:#ffd98a}
+.bars{display:flex;flex-direction:column;gap:10px}
+.bar{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px}
+.bar i{display:block;height:10px;border-radius:0 4px 4px 0;background:var(--blue)}
+.bar.c i{background:#5a67b8}
+.fig{position:relative;min-height:320px}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.fig.tall{min-height:360px}
+.tip{position:absolute;pointer-events:none;background:#0a1230;border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:13px;white-space:nowrap;opacity:0;transition:opacity .1s;z-index:3}
+.legend{display:flex;flex-wrap:wrap;gap:16px;font-size:14px;color:var(--mute);margin-bottom:8px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-inline-end:6px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.chip{min-height:38px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:none;font-size:14px;color:var(--mute)}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.sim{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.ctrl{display:flex;flex-direction:column;gap:14px}
+.ctrl label{display:block;font-size:14px}
+.ctrl label span{display:flex;justify-content:space-between;gap:8px;color:var(--mute)}
+.ctrl label span b{color:var(--ink);font-weight:600;white-space:nowrap}
+input[type=range]{width:100%;accent-color:var(--ag);height:28px}
+.plan td input{width:100%;min-width:90px}
+.plan .mv{font-weight:600;white-space:nowrap}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
+.stat{background:var(--pan2);border-radius:10px;padding:10px 12px}
+.stat span{font-size:13px;color:var(--mute);display:block}
+.stat b{font:700 20px "Red Hat Display";white-space:nowrap}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px}
+.guard li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid #1d2858}
+.guard{list-style:none;margin:0;padding:0}
+.guard p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+.sign{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px}
+.sign .big{font-size:clamp(36px,5vw,60px);font-weight:800;color:var(--sun);line-height:1}
+.audit{list-style:none;padding:0;margin:0;font-size:14px;color:var(--mute)}
+.audit li{padding:8px 0;border-bottom:1px solid #1d2858}
+.foot{padding:14px max(2.4vw,14px);color:var(--dim);font-size:13px;border-top:1px solid var(--line)}
+.scroll{overflow-x:auto}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-top:14px}
+@media(max-width:1180px){.main{grid-template-columns:240px minmax(0,1fr)}.log{grid-column:1/-1;position:static;max-height:300px;border-inline-start:0;border-top:1px solid var(--line)}.sim{grid-template-columns:1fr}}
+@media(max-width:860px){.strip{grid-template-columns:repeat(3,minmax(0,1fr))}.kpi.hero{grid-column:1/-1}.grid2,.sign{grid-template-columns:1fr}}
+@media(max-width:760px){.main{grid-template-columns:1fr}.rail{flex-direction:row;overflow-x:auto;border-inline-end:0;border-bottom:1px solid var(--line);scroll-snap-type:x mandatory}.rail h2,.rail .note{display:none}.ag{flex:none;width:200px;scroll-snap-align:start}}
+@media(max-width:600px){.strip{grid-template-columns:1fr 1fr}.strip .kpi:last-child{grid-column:1/-1}.stat b{font-size:17px}.bar{grid-template-columns:90px minmax(0,1fr) 56px}.fig{min-height:260px}table{font-size:13px}.hide-s{display:none}}
+@media(prefers-reduced-motion:reduce){.ag.run .n::after{animation:none}}
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand">
+    <svg width="38" height="38" viewBox="0 0 38 38" aria-hidden="true"><rect width="38" height="38" rx="10" fill="#17224d"/><path d="M7 27 C12 27 13 11 19 11 S26 27 31 27" fill="none" stroke="#1eacb5" stroke-width="2.5"/><path d="M7 27 C13 27 15 17 21 17 S27 27 31 27" fill="none" stroke="#e8734a" stroke-width="2"/><circle cx="19" cy="11" r="2.6" fill="#f7e463"/></svg>
+    <div><h1>Price Room</h1><p>Agentic price review for the Beverages business</p></div>
+  </div>
+  <div class="ctx">
+    <label>Cycle<select id="cyc"><option>Summer pre-season, Q1 FY27</option><option>Festive, Q3 FY27</option></select></label>
+    <label>Region<select id="reg"><option>North and West</option><option>South</option><option>All India</option></select></label>
+    <label>Channel<select id="chn"><option>General and modern trade</option><option>Modern trade only</option></select></label>
+  </div>
+  <button class="btn pri" id="run">Run agents</button>
+</header>
+
+<section class="strip" aria-live="polite">
+  <div class="kpi hero"><span>Margin saved vs the usual promo, per quarter</span><b id="k1">–</b><small id="k1s">Expected gross margin, agent plan minus 8% off every PET pack</small></div>
+  <div class="kpi"><span>Chance the agent plan wins</span><b id="k2">–</b><small>Share of simulated futures</small></div>
+  <div class="kpi"><span>Bad-case margin lifted</span><b id="k3">–</b><small>Agent plan's P10 future vs the promo's P10</small></div>
+  <div class="kpi"><span>Time to decision</span><b id="k4">–</b><small>vs about 9 working days by hand</small></div>
+</section>
+
+<div class="main">
+  <nav class="rail" aria-label="Agents">
+    <h2>The review, agent by agent</h2>
+    <div id="agents" style="display:contents"></div>
+    <p class="note">Sample data for a demo: six SKUs, 13-week quarter, illustrative costs and elasticities. Figures are ₹ crore of gross margin.</p>
+  </nav>
+  <main class="work" id="stage"></main>
+  <aside class="log" aria-label="Agent log"><h2>Agent log</h2><ol class="feed" id="feed" aria-live="polite"></ol></aside>
+</div>
+<footer class="foot">How it works: each agent reads the previous agent's output. The simulator draws elasticity, competitor reaction and weather for every run and prices both plans in the same futures, so the comparison is fair. Nothing is pushed to a live system.</footer>
+<div class="tip" id="tip"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SKU=[
+{id:'c250',n:'Cola 250ml glass',s:'250ml',ml:250,p:14,c:8,u:6.0,e:-0.7,sd:.15,cx:.5,cp:14,cm:0,lad:1,sig:'Stable. Returnable glass, impulse outlets'},
+{id:'c600',n:'Cola 600ml PET',s:'600ml',ml:600,p:31,c:18.5,u:3.8,e:-1.8,sd:.3,cx:1.1,cp:31,cm:0,lad:1,sig:'At parity across 1,240 outlets'},
+{id:'c2250',n:'Cola 2.25L PET',s:'2.25L',ml:2250,p:78,c:46,u:1.1,e:-2.4,sd:.35,cx:1.4,cp:78,cm:-.10,lad:1,sig:'Rival cut ₹8 in modern trade, 3 chains'},
+{id:'l600',n:'Lemon 600ml PET',s:'Lemon',ml:600,p:30,c:17.2,u:2.2,e:-1.5,sd:.3,cx:.9,cp:31,cm:0,sig:'We sit ₹1 below rival'},
+{id:'o1250',n:'Orange 1.25L PET',s:'Orange',ml:1250,p:52,c:31,u:.9,e:-2.0,sd:.35,cx:1.0,cp:50,cm:-.04,sig:'Rival running 4% promo in GT'},
+{id:'w1000',n:'Water 1L',s:'Water',ml:1000,p:17,c:9.5,u:5.0,e:-1.0,sd:.2,cx:.7,cp:18,cm:0,sig:'We sit ₹1 below rival'}];
+const MAN=[0,-.08,-.08,-.08,-.08,0]; /* the usual plan: 8% off every PET pack */
+const S={A:{match:.5,unc:1,heat:.06,runs:4000},agent:null,plan:null,done:0,running:false,view:0,sim:null,approved:false,t0:0,elast:2};
+const AG=[
+{n:'Signal scout',d:'Reads competitor and shelf prices'},
+{n:'Elasticity analyst',d:'Fits demand response per SKU'},
+{n:'Promo strategist',d:'Proposes a price plan'},
+{n:'Scenario simulator',d:'Prices both plans in 4,000 futures'},
+{n:'Margin guardian',d:'Checks guardrails and policy'},
+{n:'Your sign-off',d:'Approve or send back'}];
+const fmt=(v,d=1)=>(v<0?'−':'')+'₹'+Math.abs(v).toFixed(d)+' cr';
+const pct=(v,d=0)=>(v>0?'+':v<0?'−':'')+Math.abs(v*100).toFixed(d)+'%';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+
+/* ---------- model ---------- */
+function one(s,m,e,resp,heat){const u=s.u*Math.pow(1+m,e)*Math.pow(1+s.cm+resp,s.cx)*(1+heat);return{mg:u*(s.p*(1+m)-s.c)*13,l:u*s.ml/1000}}
+function expPlan(plan,A){let mg=0,l=0;SKU.forEach((s,i)=>{const m=plan[i];const r=one(s,m,s.e,m<0?A.match*.8*m:A.match*.25*m,A.heat);mg+=r.mg;l+=r.l});return{mg:mg/10,l}}
+const BASE=A=>expPlan(SKU.map(()=>0),A);
+function guards(plan,A){
+  const base=BASE(A),ep=expPlan(plan,A);
+  const um=SKU.map((s,i)=>(s.p*(1+plan[i])-s.c)/(s.p*(1+plan[i])));const minUm=Math.min(...um),worst=SKU[um.indexOf(minUm)];
+  const cola=SKU.map((s,i)=>({s,v:s.p*(1+plan[i])/s.ml*100})).filter(x=>x.s.lad);
+  let ladOk=true;for(let k=1;k<cola.length;k++)if(cola[k].v>=cola[k-1].v)ladOk=false;
+  const dv=ep.l/base.l-1,maxMv=Math.max(...plan.map(Math.abs));
+  const gap=[1,2].map(i=>(SKU[i].p*(1+plan[i]))/(SKU[i].cp*(1+SKU[i].cm))-1);const mg=Math.max(...gap.map(Math.abs));
+  return[
+   {t:'Unit margin floor of 30% on every SKU',d:`Lowest: ${worst.n} at ${(minUm*100).toFixed(1)}%`,st:minUm>=.3?'ok':'bad'},
+   {t:'Price-pack ladder holds',d:'Cola ₹ per 100ml: '+cola.map(x=>x.s.s+' ₹'+x.v.toFixed(2)).join(', '),st:ladOk?'ok':'bad'},
+   {t:'Category volume held',d:`${pct(dv,1)} litres vs holding prices`,st:dv>=-.01?'ok':dv>=-.03?'warn':'bad'},
+   {t:'No move above 10% in one cycle',d:`Largest move ${pct(maxMv)}`,st:maxMv<=.1001?'ok':'bad'},
+   {t:'Hero SKUs within 6% of rival',d:`Cola 600ml ${pct(gap[0],1)}, 2.25L ${pct(gap[1],1)}`,st:mg<=.06?'ok':'warn'}];
+}
+function optimise(A){
+  const base=BASE(A);let plan=SKU.map(()=>0);const grid=[];for(let g=-10;g<=8;g++)grid.push(g/100);
+  const score=p=>{const g=guards(p,A);if(g[0].st==='bad'||g[1].st==='bad')return -1e9;const e=expPlan(p,A);return e.mg-20*Math.max(0,base.l-e.l)};
+  for(let pass=0;pass<8;pass++)for(let i=0;i<SKU.length;i++){let best=plan[i],bs=score(plan);for(const g of grid){const t=plan.slice();t[i]=g;const sc=score(t);if(sc>bs+1e-9){bs=sc;best=g}}plan[i]=best}
+  return plan;
+}
+function rng(seed){return()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function gauss(r){return Math.sqrt(-2*Math.log(r()||1e-9))*Math.cos(2*Math.PI*r())}
+function draw1(r,A,plans){
+  const heat=A.heat+gauss(r)*.05,zg=gauss(r),z=SKU.map(()=>gauss(r)),u=SKU.map(()=>r());
+  return plans.map(plan=>{let mg=0;SKU.forEach((s,i)=>{const m=plan[i];const e=s.e*(1+zg*.5*A.unc)+z[i]*s.sd*A.unc;
+    const resp=m<0?(u[i]<A.match?.8*m:0):(u[i]<A.match*.5?.5*m:0);mg+=one(s,m,e,resp,heat).mg});return mg/10});
+}
+const q=(a,p)=>a[Math.min(a.length-1,Math.floor(p*a.length))];
+
+/* ---------- log ---------- */
+const feed=$('#feed');
+function log(who,txt,hi){const li=document.createElement('li');if(hi)li.className='hi';const t=((performance.now()-S.t0)/1000).toFixed(1);
+  li.innerHTML=`<time>${who} at ${t}s</time>${txt}`;feed.appendChild(li);feed.scrollTop=feed.scrollHeight}
+const wait=ms=>new Promise(r=>setTimeout(r,RM?0:ms));
+
+/* ---------- agents rail ---------- */
+function rail(){
+  $('#agents').innerHTML=AG.map((a,i)=>{const st=S.approved&&i===5?'done':i<S.done?'done':i===S.done&&S.running?'run':i===5&&S.done===5?'wait':'';
+    const sub=st==='run'?'Working…':st==='wait'?'Waiting for you':a.d;
+    return `<button class="ag ${st} ${S.view===i?'sel':''}" data-i="${i}" ${i>S.done?'disabled':''} aria-current="${S.view===i}"><span class="n">${i+1}</span><span><b>${a.n}</b><small>${sub}</small></span></button>`}).join('');
+}
+$('#agents').addEventListener('click',e=>{const b=e.target.closest('.ag');if(!b||b.disabled)return;S.view=+b.dataset.i;render()});
+
+/* ---------- stages ---------- */
+const V=[];
+V[0]=()=>{const rows=SKU.map(s=>{const rp=s.cp*(1+s.cm),g=s.p/rp-1;return `<tr><td>${s.n}</td><td class="r">₹${s.p.toFixed(0)}</td><td class="r">₹${rp.toFixed(0)}</td><td class="r ${g>.03?'neg':g<-.02?'pos':''}">${pct(g,1)}</td><td class="hide-s">${s.cm?'<span class="tag warn">Rival moved</span> ':''}${s.sig}</td></tr>`}).join('');
+  const mx=Math.max(...SKU.map(s=>s.p/s.ml*100));
+  return `<h2>Rival cut the 2.25L by 10%; the rest of the shelf is steady</h2><p class="lede">The scout swept 18,400 price points from distributor feeds, retailer apps and field photos this week, and matched them to our six focus SKUs.</p>
+  <div class="grid2"><div class="panel scroll"><table><thead><tr><th>SKU</th><th class="r">Our price</th><th class="r">Rival</th><th class="r">Gap</th><th class="hide-s">Signal</th></tr></thead><tbody>${rows}</tbody></table></div>
+  <div class="panel"><h3 style="font-size:16px;margin-bottom:12px">Price per 100ml, today</h3><div class="bars">${SKU.map(s=>{const v=s.p/s.ml*100;return `<div class="bar ${s.lad?'c':''}"><span>${s.n.replace(' PET','')}</span><i style="width:${v/mx*100}%"></i><span class="r">₹${v.toFixed(2)}</span></div>`}).join('')}</div><p style="color:var(--dim);font-size:13px;margin:12px 0 0">Bigger packs should cost less per 100ml. The guardian checks that this ladder survives any change.</p></div></div>`};
+V[1]=()=>`<h2>2.25L and Orange are price-sensitive; glass and water barely move</h2><p class="lede">Fitted on 104 weeks of sell-out by outlet, with weather, festivals and promotions controlled for. The shaded band is the 90% range of the estimate.</p>
+  <div class="chips" role="group" aria-label="Choose SKU">${SKU.map((s,i)=>`<button class="chip" data-e="${i}" aria-pressed="${S.elast===i}">${s.n}</button>`).join('')}</div>
+  <div class="grid2"><div class="panel"><div class="legend"><span><i style="background:var(--ag)"></i>Agent plan</span><span><i style="background:var(--man)"></i>Usual promo: 8% off PET</span></div><div class="fig" id="ef"><svg id="es" role="img" aria-label="Elasticity curve"></svg></div></div>
+  <div class="panel scroll"><table><thead><tr><th>SKU</th><th class="r">Elasticity</th><th class="r">Volume if −8%</th></tr></thead><tbody>${SKU.map(s=>`<tr><td>${s.n}</td><td class="r">${s.e.toFixed(1)} ± ${(s.sd*1.64).toFixed(2)}</td><td class="r">${pct(Math.pow(.92,s.e)-1)}</td></tr>`).join('')}</tbody></table><p style="color:var(--dim);font-size:13px;margin:12px 0 0">Elasticity −2.4 means a 1% price cut lifts volume about 2.4%. Below −1, a cut can pay back; above it, it rarely does.</p></div></div>`;
+V[2]=()=>{const ag=S.agent,ea=expPlan(ag,S.A),em=expPlan(MAN,S.A),eb=BASE(S.A);
+  const why={c250:'Inelastic. Take price, fund the moves elsewhere',c600:'Hold parity. A cut would be matched',c2250:'Close part of the rival gap to protect volume',l600:'Room under rival price',o1250:'Partly answer the rival promo',w1000:'Hold. Volume anchor for distributors'};
+  return `<h2>Take price where shoppers won't notice, spend it where they will</h2><p class="lede">Instead of 8% off every PET pack, the strategist searched 19 moves per SKU for the plan with the best margin that keeps category volume and the pack ladder intact.</p>
+  <div class="panel scroll"><table><thead><tr><th>SKU</th><th class="r">Usual promo</th><th class="r">Agent plan</th><th class="r">New price</th><th class="hide-s">Why</th></tr></thead><tbody>${SKU.map((s,i)=>`<tr><td>${s.n}</td><td class="r neg">${MAN[i]?pct(MAN[i]):'Hold'}</td><td class="r mv ${ag[i]>0?'pos':ag[i]<0?'neg':''}">${ag[i]?pct(ag[i]):'Hold'}</td><td class="r">₹${(s.p*(1+ag[i])).toFixed(2)}</td><td class="hide-s">${why[s.id]}</td></tr>`).join('')}</tbody></table></div>
+  <div class="cmp"><div class="stat"><span>Expected margin, usual promo</span><b style="color:var(--man)">${fmt(em.mg)}</b></div><div class="stat"><span>Expected margin, agent plan</span><b style="color:var(--ag)">${fmt(ea.mg)}</b></div><div class="stat"><span>Holding all prices</span><b>${fmt(eb.mg)}</b></div><div class="stat"><span>Volume vs holding prices</span><b>${pct(ea.l/eb.l-1,1)} agent, ${pct(em.l/eb.l-1,1)} promo</b></div></div>`};
+V[3]=()=>{const A=S.A,ed=S.plan.some((v,i)=>Math.abs(v-S.agent[i])>1e-9);
+  return `<h2 id="simh">Simulating…</h2><p class="lede">Every run draws a different future: how shoppers respond, whether the rival matches us, how hot the summer gets. Both plans face the same futures, so the gap between the curves is the value of the agent's plan.</p>
+  <div class="sim"><div class="panel"><div class="legend"><span><i style="background:var(--man)"></i>Usual promo: 8% off PET</span><span><i style="background:var(--ag)"></i>${ed?'Your edited plan':'Agent plan'}</span></div>
+   <div class="fig tall" id="hf"><svg id="hs" role="img" aria-label="Distribution of simulated quarterly margin for both plans"></svg></div>
+   <div class="stats"><div class="stat"><span>Median gain</span><b id="s1">–</b></div><div class="stat"><span>Bad case (P10) gain</span><b id="s2">–</b></div><div class="stat"><span>Runs completed</span><b id="s3">0</b></div></div></div>
+  <div class="panel ctrl"><h3 style="font-size:16px">Assumptions</h3>
+   <label><span>Chance rival matches a cut<b id="vm">${Math.round(A.match*100)}%</b></span><input type="range" id="am" min="0" max="1" step=".05" value="${A.match}"></label>
+   <label><span>Elasticity uncertainty<b id="vu">${A.unc.toFixed(1)}×</b></span><input type="range" id="au" min=".5" max="2.5" step=".1" value="${A.unc}"></label>
+   <label><span>Heatwave demand lift<b id="vh">${pct(A.heat)}</b></span><input type="range" id="ah" min="-.06" max=".16" step=".01" value="${A.heat}"></label>
+   <label><span>Runs<b id="vr">${A.runs.toLocaleString('en-IN')}</b></span><input type="range" id="ar" min="1000" max="10000" step="1000" value="${A.runs}"></label>
+   <button class="btn" id="reopt">Ask strategist to re-plan</button></div></div>
+  <div class="panel scroll" style="margin-top:16px"><h3 style="font-size:16px;margin-bottom:6px">Try your own moves</h3><p style="color:var(--mute);font-size:14px;margin:0 0 8px">Drag a slider and the simulation re-runs. The guardian re-checks your plan too.</p>
+   <table class="plan"><thead><tr><th>SKU</th><th>Price move</th><th class="r">Move</th><th class="r hide-s">Agent</th></tr></thead><tbody>${SKU.map((s,i)=>`<tr><td>${s.n}</td><td><input type="range" min="-.1" max=".1" step=".01" value="${S.plan[i]}" data-p="${i}" aria-label="Price move for ${s.n}"></td><td class="r mv" id="pm${i}">${pct(S.plan[i])}</td><td class="r hide-s">${pct(S.agent[i])}</td></tr>`).join('')}</tbody></table>
+   <div class="row"><button class="btn" id="reset" ${ed?'':'disabled'}>Reset to agent plan</button></div></div>`};
+V[4]=()=>{const gm=guards(MAN,S.A),gp=guards(S.plan,S.A),lab={ok:'Pass',warn:'Review',bad:'Fail'};
+  return `<h2>${gp.every(g=>g.st!=='bad')?'The plan clears every hard guardrail':'Your edits break a hard guardrail'}</h2><p class="lede">Policy checks the guardian runs before anything reaches a person. Hard rules block approval; review items go to the approver with a note.</p>
+  <div class="panel"><ul class="guard">${gp.map((g,i)=>`<li><div><b>${g.t}</b><p>${g.d}</p></div><span class="tag ${gm[i].st}" title="Usual promo">Promo: ${lab[gm[i].st]}</span><span class="tag ${g.st}">Plan: ${lab[g.st]}</span></li>`).join('')}</ul></div>`};
+V[5]=()=>{const r=S.sim,gp=guards(S.plan,S.A),blocked=gp.some(g=>g.st==='bad');
+  const gain=r?r.dMean:0;
+  return `<h2>${S.approved?'Approved. Price file queued for the price master':'Ready for your decision'}</h2><p class="lede">The agents recommend; a person decides. Approving writes the new prices to a change file and an audit trail. This demo stops there.</p>
+  <div class="sign"><div class="panel"><span style="color:var(--mute)">Margin saved vs the usual promo</span><div class="big">${fmt(gain)}</div><p style="color:var(--mute);margin:6px 0 0">per quarter, about ${fmt(gain*4,0)} a year if the pattern holds. The plan wins in ${r?Math.round(r.win*100):0}% of ${r?r.n.toLocaleString('en-IN'):0} simulated futures.</p>
+   <div class="row">${S.approved?'<button class="btn" id="undo">Withdraw approval</button>':`<button class="btn pri" id="approve" ${blocked?'disabled':''}>Approve plan</button><button class="btn" id="back">Send back to simulator</button>`}</div>${blocked?'<p class="neg" style="font-size:14px">A hard guardrail fails. Fix the plan in the simulator first.</p>':''}</div>
+   <div class="panel"><h3 style="font-size:16px;margin-bottom:8px">Audit trail</h3><ul class="audit">${S.audit.map(a=>`<li>${esc(a)}</li>`).join('')}</ul></div></div>`};
+
+function render(){
+  rail();const st=$('#stage');
+  if(S.done===0&&!S.running){st.innerHTML=`<h2>Six agents, one price review</h2><p class="lede">Press Run agents. The scout reads the market, the analyst fits demand, the strategist proposes a plan, the simulator stress-tests it against the usual 8% PET promotion, the guardian checks policy, and you sign off.</p>`;return}
+  if(S.running&&S.view>=S.done&&S.view!==3){st.innerHTML=`<h2>${AG[S.view].n} is working…</h2><p class="lede">${AG[S.view].d}. Watch the agent log for what it is doing.</p>`;return}
+  st.innerHTML=V[S.view]();
+  if(S.view===1)drawE();
+  if(S.view===3){bindSim();if(S.sim&&S.sim.key===key())drawH(S.sim);else simulate()}
+  if(S.view===5)bindSign();
+  if(S.view===1)st.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{S.elast=+b.dataset.e;render()});
+}
+
+/* ---------- elasticity chart ---------- */
+let ro1;
+function drawE(){const s=$('#es');const f=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const sk=SKU[S.elast],i=S.elast;
+  const L=44,R=12,T=12,B=34,x=v=>L+(v+.15)/.3*(W-L-R);const ys=[];for(let v=-.15;v<=.1501;v+=.01)ys.push(v);
+  const vol=(v,e)=>100*Math.pow(1+v,e);const lo=vol(.15,sk.e-1.64*sk.sd),hi=vol(-.15,sk.e-1.64*sk.sd);const y=v=>T+(1-(v-lo*.95)/(hi*1.03-lo*.95))*(H-T-B);
+  const band=ys.map(v=>`${x(v)},${y(vol(v,sk.e-(v<0?1:-1)*1.64*sk.sd))}`).join(' ')+' '+ys.slice().reverse().map(v=>`${x(v)},${y(vol(v,sk.e+(v<0?1:-1)*1.64*sk.sd))}`).join(' ');
+  const line=ys.map(v=>`${x(v)},${y(vol(v,sk.e))}`).join(' ');
+  const tk=[-.15,-.1,-.05,0,.05,.1,.15].filter((v,k)=>W>520||k%2===0);const yt=[];for(let v=Math.ceil(lo/10)*10;v<=hi;v+=W>520?10:20)yt.push(v);
+  const pt=(m,c,lb,anchor)=>`<circle cx="${x(m)}" cy="${y(vol(m,sk.e))}" r="6" fill="${c}" stroke="#111b40" stroke-width="2"/><text x="${x(m)+(anchor==='end'?-10:10)}" y="${y(vol(m,sk.e))-10}" text-anchor="${anchor}" fill="#eef1ff" font-size="12">${lb}</text>`;
+  const am=S.done>2?S.agent[i]:MAN[i],a1=am>=MAN[i]?'start':'end',a2=a1==='start'?'end':'start';
+  s.innerHTML=yt.map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#26326a"/><text x="${L-8}" y="${y(v)+4}" text-anchor="end" fill="#7480b3" font-size="12">${v}</text>`).join('')+
+   tk.map(v=>`<text x="${x(v)}" y="${H-12}" text-anchor="middle" fill="#7480b3" font-size="12">${pct(v)}</text>`).join('')+
+   `<text x="${L}" y="${T-0}" fill="#7480b3" font-size="12" dy="-2">Volume index</text><polygon points="${band}" fill="#1eacb5" opacity=".16"/><polyline points="${line}" fill="none" stroke="#a3acd4" stroke-width="2"/>`+
+   pt(MAN[i],'#e8734a','Promo '+pct(Math.pow(1+MAN[i],sk.e)-1)+' vol',a2)+(S.done>2?pt(am,'#1eacb5','Agent '+pct(Math.pow(1+am,sk.e)-1)+' vol',a1):'');};
+  if(ro1)ro1.disconnect();ro1=new ResizeObserver(f);ro1.observe(s);f()}
+
+/* ---------- simulation ---------- */
+const key=()=>JSON.stringify([S.A,S.plan]);let simTok=0,ro2;
+function simulate(){const tok=++simTok,A=S.A,N=A.runs,r=rng(20260412),res={m:[],a:[],d:[],n:0,key:key()};const per=RM?N:Math.ceil(N/22);
+  const step=()=>{if(tok!==simTok)return;for(let k=0;k<per&&res.n<N;k++){const [m,a]=draw1(r,A,[MAN,S.plan]);res.m.push(m);res.a.push(a);res.d.push(a-m);res.n++}
+    finish(res);if($('#hs'))drawH(res);if(res.n<N)requestAnimationFrame(step);else{S.sim=res;kpis();if(S.onSim){S.onSim();S.onSim=null}}};
+  step()}
+function finish(r){const d=r.d.slice().sort((a,b)=>a-b),m=r.m.slice().sort((a,b)=>a-b),a=r.a.slice().sort((a,b)=>a-b);
+  r.dMean=d.reduce((s,v)=>s+v,0)/d.length;r.dMed=q(d,.5);r.dP10=q(d,.1);r.win=d.filter(v=>v>0).length/d.length;r.p10=q(a,.1)-q(m,.1);r.mq=[q(m,.1),q(m,.5),q(m,.9)];r.aq=[q(a,.1),q(a,.5),q(a,.9)]}
+function drawH(r){const s=$('#hs');if(!s)return;S.hres=r;const f=()=>{const r=S.hres,W=s.clientWidth,H=s.clientHeight;if(!W||!r.n)return;
+  const all=r.m.concat(r.a);const lo=Math.floor(Math.min(...all)/5)*5,hi=Math.ceil(Math.max(...all)/5)*5;const nb=W<520?28:46,bw=(hi-lo)/nb;
+  const bin=arr=>{const b=new Array(nb).fill(0);arr.forEach(v=>b[Math.min(nb-1,Math.floor((v-lo)/bw))]++);return b};const bm=bin(r.m),ba=bin(r.a);const mx=Math.max(...bm,...ba,1);
+  const L=12,R=12,T=34,B=52,x=v=>L+(v-lo)/(hi-lo)*(W-L-R),y=c=>H-B-c/mx*(H-T-B);
+  const area=(b,c)=>{let p=`M${x(lo)},${H-B}`;b.forEach((v,k)=>{p+=`L${x(lo+k*bw)},${y(v)}L${x(lo+(k+1)*bw)},${y(v)}`});p+=`L${x(hi)},${H-B}Z`;return `<path d="${p}" fill="${c}" fill-opacity=".28" stroke="${c}" stroke-width="2" stroke-linejoin="round"/>`};
+  const step=W>520?10:20,tk=[];for(let v=Math.ceil(lo/step)*step;v<=hi;v+=step)tk.push(v);
+  const mk=(v,c,lb,anc)=>`<line x1="${x(v)}" x2="${x(v)}" y1="${T-6}" y2="${H-B}" stroke="${c}" stroke-width="2" stroke-dasharray="4 4"/><text x="${x(v)+(anc==='end'?-6:6)}" y="${T-12}" text-anchor="${anc}" fill="#eef1ff" font-size="13" font-weight="600">${lb}</text>`;
+  s.innerHTML=`<line x1="${L}" x2="${W-R}" y1="${H-B}" y2="${H-B}" stroke="#26326a"/>`+tk.map(v=>`<text x="${x(v)}" y="${H-B+18}" text-anchor="middle" fill="#7480b3" font-size="12">₹${v}</text>`).join('')+
+   area(bm,'#e8734a')+area(ba,'#1eacb5')+mk(r.mq[1],'#e8734a',(W>520?'Promo median ':'')+'₹'+r.mq[1].toFixed(0),'end')+mk(r.aq[1],'#1eacb5',(W>520?'Agent median ':'')+'₹'+r.aq[1].toFixed(0),'start')+
+   `<text x="${(W)/2}" y="${H-6}" text-anchor="middle" fill="#a3acd4" font-size="12">Quarterly gross margin per simulated future, ₹ crore</text><rect id="hov" x="${L}" y="${T}" width="${W-L-R}" height="${H-T-B}" fill="transparent"/><line id="cx" y1="${T}" y2="${H-B}" stroke="#eef1ff" stroke-opacity=".5" visibility="hidden"/>`;
+  const tip=$('#tip'),hov=s.querySelector('#hov'),cx=s.querySelector('#cx');
+  hov.onpointermove=e=>{const bx=s.getBoundingClientRect(),px=e.clientX-bx.left,k=Math.max(0,Math.min(nb-1,Math.floor((px-L)/(W-L-R)*nb)));cx.setAttribute('x1',px);cx.setAttribute('x2',px);cx.setAttribute('visibility','visible');
+    tip.innerHTML=`₹${(lo+k*bw).toFixed(0)}–${(lo+(k+1)*bw).toFixed(0)} cr<br><span style="color:#1eacb5">■</span> Agent ${ba[k]} runs<br><span style="color:#e8734a">■</span> Promo ${bm[k]} runs`;tip.style.opacity=1;tip.style.left=Math.min(innerWidth-180,e.clientX+14)+'px';tip.style.top=(e.clientY+scrollY-20)+'px'};
+  hov.onpointerleave=()=>{tip.style.opacity=0;cx.setAttribute('visibility','hidden')};
+  const h=$('#simh');if(h)h.textContent=r.dMean>0?`The agent plan earns ${fmt(r.dMean)} more a quarter, and wins in ${Math.round(r.win*100)}% of futures`:`Your plan earns ${fmt(-r.dMean)} less than the usual promo`;
+  $('#s1').textContent=fmt(r.dMed);$('#s2').textContent=fmt(r.dP10);$('#s3').textContent=r.n.toLocaleString('en-IN');};
+  if(ro2)ro2.disconnect();ro2=new ResizeObserver(f);ro2.observe(s);f()}
+let deb;
+function bindSim(){const A=S.A,re=()=>{clearTimeout(deb);deb=setTimeout(simulate,120)};
+  const bind=(id,k,lab,f)=>{$('#'+id).oninput=e=>{A[k]=+e.target.value;$('#'+lab).textContent=f(A[k]);re()}};
+  bind('am','match','vm',v=>Math.round(v*100)+'%');bind('au','unc','vu',v=>v.toFixed(1)+'×');bind('ah','heat','vh',v=>pct(v));bind('ar','runs','vr',v=>v.toLocaleString('en-IN'));
+  document.querySelectorAll('[data-p]').forEach(inp=>inp.oninput=e=>{const i=+inp.dataset.p;S.plan[i]=+inp.value;$('#pm'+i).textContent=pct(S.plan[i]);$('#reset').disabled=false;re()});
+  $('#reset').onclick=()=>{S.plan=S.agent.slice();render()};
+  $('#reopt').onclick=()=>{S.agent=optimise(A);S.plan=S.agent.slice();log('Promo strategist','Re-planned with the new assumptions: '+SKU.map((s,i)=>s.s+' '+(S.agent[i]?pct(S.agent[i]):'hold')).join(', ')+'.',1);render()}}
+function bindSign(){const a=$('#approve'),b=$('#back'),u=$('#undo');
+  if(a)a.onclick=()=>{S.approved=true;const t=new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit'});S.audit.push(`${t}: approved by pricing lead. ${SKU.filter((s,i)=>S.plan[i]).length} price changes written to the change file`);log('Your sign-off','<b>Approved.</b> Change file queued for the price master, effective next Monday.',1);render()};
+  if(b)b.onclick=()=>{S.view=3;render()};
+  if(u)u.onclick=()=>{S.approved=false;S.audit.push('Approval withdrawn');render()}}
+
+function kpis(){const r=S.sim;if(!r)return;$('#k1').textContent=fmt(r.dMean);$('#k2').textContent=Math.round(r.win*100)+'%';$('#k3').textContent=fmt(r.p10);
+  $('#k1s').textContent=`About ${fmt(r.dMean*4,0)} a year. Range ${fmt(r.dP10)} to ${fmt(q(r.d.slice().sort((a,b)=>a-b),.9))} (P10 to P90)`}
+
+/* ---------- orchestration ---------- */
+async function run(){
+  if(S.running)return;Object.assign(S,{running:true,done:0,view:0,approved:false,sim:null,audit:[]});S.t0=performance.now();feed.innerHTML='';S.agent=optimise(S.A);S.plan=S.agent.slice();
+  ['#k1','#k2','#k3','#k4'].forEach(k=>$(k).textContent='–');$('#run').disabled=true;$('#run').textContent='Agents running…';
+  const step=async(i,lines)=>{S.view=i;render();for(const l of lines){await wait(520);log(AG[i].n,l)}S.done=i+1;render()};
+  await step(0,['Pulled 18,400 price points: distributor feeds, 3 retailer apps, 1,240 field photos.','Matched to 6 focus SKUs. Dropped 212 low-confidence reads.','<b>Rival cut Cola 2.25L to ₹70 in modern trade</b> (−10%). Orange rival on a 4% promo.']);
+  await step(1,['Fitted demand on 104 weeks of outlet sell-out, weather and festivals as controls.','Most sensitive: Cola 2.25L (−2.4), Orange (−2.0). Least: 250ml glass (−0.7), Water (−1.0).','<b>A cut on 600ml gets matched and loses margin.</b> 2.25L is the one pack where a cut pays back.']);
+  await step(2,['Searched 19 moves per SKU with the ladder, margin floor and volume as constraints.','Plan: '+SKU.map((s,i)=>s.s+' '+(S.agent[i]?pct(S.agent[i]):'hold')).join(', ')+'.','<b>Category volume held</b> while taking price on inelastic packs.']);
+  S.view=3;render();log(AG[3].n,`Running ${S.A.runs.toLocaleString('en-IN')} futures for both plans in parallel…`);
+  await new Promise(res=>{S.onSim=res;if(S.sim&&S.sim.key===key())res()});
+  log(AG[3].n,`<b>Agent plan beats the usual promo in ${Math.round(S.sim.win*100)}% of futures</b>, ${fmt(S.sim.dMean)} a quarter on average.`,1);S.done=4;render();await wait(RM?0:1400);
+  const g=guards(S.plan,S.A);await step(4,['Checked 5 policies against the plan and the promo.',g.filter(x=>x.st==='ok').length+' pass, '+g.filter(x=>x.st==='warn').length+' for review, '+g.filter(x=>x.st==='bad').length+' blocking.','Handed to the pricing lead for sign-off.']);
+  const secs=(performance.now()-S.t0)/1000;$('#k4').textContent=secs<60?Math.max(1,Math.round(secs))+' seconds':Math.round(secs/60)+' min';
+  S.audit=[`Signal scout: 18,400 price points, rival move on 2.25L`,`Strategist proposed ${SKU.filter((s,i)=>S.agent[i]).length} moves`,`Simulator: ${S.sim.n.toLocaleString('en-IN')} runs, win rate ${Math.round(S.sim.win*100)}%`,`Guardian: ${g.filter(x=>x.st==='bad').length?'blocking issues found':'no blocking issues'}, ${g.filter(x=>x.st==='warn').length} for review`];
+  S.done=5;S.running=false;S.view=5;render();$('#run').disabled=false;$('#run').textContent='Replay agents';
+}
+$('#run').onclick=run;
+render();setTimeout(run,RM?0:500);
+}
+</script>
+</body>
+</html>
